@@ -2,7 +2,15 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#9b1b1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="华府春晚">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>2027《华府春晚》购票</title>
 <meta name="description" content="2027《华府春晚》在线选座订票 · 2027 Washington Chinese New Year Gala seat booking, GMU Center for the Arts, Feb 7, 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,14 +28,14 @@
 --sold:light-dark(#d9d1cf,#3d3234);--sel:light-dark(#1f1416,#ffffff);--media:light-dark(#8a8081,#554a4b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;background:var(--red)}body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.top{background:var(--red);color:#fff;padding:22px max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
+.top{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 20px max(4vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
 .top h1{margin:0;font:900 clamp(28px,4.4vw,46px)/1.05 "Noto Serif SC",serif;color:var(--gold);text-wrap:balance}
 .top h1 small{display:block;font:500 16px/1.4 "Noto Sans SC",sans-serif;color:#fff;margin-top:6px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:#ffe9e4}.meta b{color:#fff;font-weight:700}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px,env(safe-area-inset-right,0px)) 40px max(4vw,16px,env(safe-area-inset-left,0px));max-width:1400px;margin:0 auto}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:14px;white-space:nowrap}
 .chip i{width:13px;height:13px;border-radius:3px;display:inline-block}.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -54,7 +62,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 .btn:disabled{opacity:.4;cursor:not-allowed}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
 .note{font-size:13px;color:var(--mut);margin:0}
 .mbar{display:none}
-.modal{position:fixed;inset:0;background:rgba(20,8,10,.55);display:none;place-items:center;padding:16px;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(20,8,10,.55);display:none;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));z-index:20}
 .modal.on{display:grid}
 .card{background:var(--bg);border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
 .card label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
@@ -74,7 +82,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 </head>
 <body>
 <header class="top">
-  <h1>2027《华府春晚》选座购票<small>2027 Washington Chinese New Year Gala · Tickets</small></h1>
+  <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala · Tickets</small></h1>
   <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:00 入场 doors</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
 </header>
 <main>
@@ -104,7 +112,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 <div class="mbar"><span id="mTxt">未选座 No seats yet</span><button class="btn" id="mGo" disabled>订票</button></div>
 <div class="tip" id="tip"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="card" id="mc"></div></div>
-<footer class="note" style="padding:0 max(4vw,16px) 30px;max-width:1400px;margin:0 auto">
+<footer class="note" style="padding:0 max(4vw,16px) calc(30px + env(safe-area-inset-bottom,0px));max-width:1400px;margin:0 auto">
   座位与票价依据《2027 GMU Ticket Seating Plan v1.1》：第一层 A–R 排、楼座 AA–JJ 排开售；S、T 排媒体区，U、V 排不售；第5排（E）预留嘉宾；G 排 4 个轮椅位开售。
   <button class="btn ghost" id="reset" hidden style="min-height:36px;font-size:13px;margin-left:8px">清除演示订单 Reset demo</button>
 </footer>
