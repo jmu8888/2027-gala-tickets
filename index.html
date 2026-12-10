@@ -88,10 +88,10 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 <main>
 <section>
   <div class="bar" id="chips" aria-label="票价 Price tiers"></div>
-  <div class="mapwrap" id="wrap"><svg id="map" viewBox="80 262 740 594" role="img" aria-label="座位图 Seating chart"></svg></div>
+  <div class="mapwrap" id="wrap"><svg id="map" viewBox="80 262 740 560" role="img" aria-label="座位图 Seating chart"></svg></div>
   <div class="key">
     <span><i style="background:var(--sel)"></i>已选 Selected</span><span><i style="background:var(--sold)"></i>已售 Sold</span>
-    <span><i style="border:1.5px solid var(--mut)"></i>第5排 E 嘉宾预留 Reserved for guests</span><span><i style="background:var(--media)"></i>S–T 媒体区 Media</span>
+    <span><i style="border:1.5px solid var(--mut)"></i>第5排 E 嘉宾预留 Reserved for guests</span>
     <span>♿ 轮椅位 Wheelchair (row G)</span>
   </div>
   <p class="note" id="mode" style="margin-top:6px"></p>
@@ -113,7 +113,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 <div class="tip" id="tip"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="card" id="mc"></div></div>
 <footer class="note" style="padding:0 max(4vw,16px) calc(30px + env(safe-area-inset-bottom,0px));max-width:1400px;margin:0 auto">
-  座位与票价依据《2027 GMU Ticket Seating Plan v1.1》：第一层 A–R 排、楼座 AA–JJ 排开售；S、T 排媒体区，U、V 排不售；第5排（E）预留嘉宾；G 排 4 个轮椅位开售。
+  座位与票价依据《2027 GMU Ticket Seating Plan v1.1》：第一层 A–R 排、楼座 AA–JJ 排开售；S、T、U、V 排不售；第5排（E）预留嘉宾；G 排 4 个轮椅位开售。
   <button class="btn ghost" id="reset" hidden style="min-height:36px;font-size:13px;margin-left:8px">清除演示订单 Reset demo</button>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -129,10 +129,10 @@ const ORCH=[['A',[[1,4,30],[5,20,50],[21,24,30]]],['B',[[1,5,30],[6,21,50],[22,2
 ['G',[[1,9,30],[10,28,100],[29,37,30]],'wc'],['H',[[1,12,30],[13,32,100],[33,44,30]]],['J',[[1,12,25],[13,33,50],[34,45,25]]],
 ['K',[[1,13,25],[14,35,50],[36,48,25]]],['L',[[1,14,25],[15,37,30],[38,51,25]]],['M',[[1,12,25],[13,36,30],[37,47,25]]],
 ['N',[[1,12,25],[13,37,30],[38,49,25]]],['P',[[1,16,25],[17,40,25],[41,56,25]]],['Q',[[1,16,25],[17,42,25],[43,59,25]]],
-['R',[[1,17,25],[18,43,25],[44,60,25]]],['S',[[1,17,0],[18,43,0],[44,59,0]],'media'],['T',[[1,17,0],[18,43,0],[44,60,0]],'media']];
+['R',[[1,17,25],[18,43,25],[44,60,25]]]];
 const UP=[['AA',[[1,14,25],[15,42,30],[43,56,25]]],['BB',[[1,14,25],[15,42,30],[43,56,25]]],['CC',[[1,13,25],[14,41,30],[42,54,25]]],
 ['DD',[[1,15,25],[16,43,30],[44,58,25]]],['EE',[[1,60,25]]],['FF',[[1,58,25]]],['GG',[[1,58,25]]],['HH',[[1,60,25]]],['JJ',[[1,58,25]]]];
-const P=11,SZ=9,AG=14,CX=450,CY=1192,MAX=20;
+const P=11,SZ=9,AG=14,CX=450,CY=1158,MAX=20;
 const seats=new Map(),rowOrder=[];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let bought=new Set(API?[]:store.get('g27-sold',[])),online=false;
@@ -159,7 +159,7 @@ let sel=store.get('g27-cart',[]).filter(id=>seats.has(id)&&state(id)=='open'),fi
 // draw
 const svg=$('#map');
 function draw(){
-  let h=`<path d="M310 818 Q450 790 590 818 L578 846 Q450 822 322 846Z" fill="var(--red)"/><text x="450" y="836" text-anchor="middle" font-size="12" fill="#f2c867" font-weight="700">舞台 STAGE</text>`;
+  let h=`<path d="M310 784 Q450 756 590 784 L578 812 Q450 788 322 812Z" fill="var(--red)"/><text x="450" y="802" text-anchor="middle" font-size="12" fill="#f2c867" font-weight="700">舞台 STAGE</text>`;
   h+=`<text x="450" y="292" text-anchor="middle" font-size="12" fill="var(--mut)">楼座 Upper section · AA–JJ</text><line x1="110" y1="448" x2="790" y2="448" stroke="var(--line)" stroke-width="2"/>`;
   h+=`<text x="450" y="468" text-anchor="middle" font-size="12" fill="var(--mut)">第一层 Orchestra · A–R</text>`;
   for(const ro of rowOrder)for(const [x,y] of ro.lab)h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--mut)">${ro.r}</text>`;
@@ -214,7 +214,7 @@ $('#aGo').onclick=()=>{const v=$('#aP').value,q=+$('#aQ').value;let best=null;
   if(!best){$('#aErr').textContent='该票价没有足够的连座，请换张数或票价。Not enough seats together at this price.';return}
   if(sel.length+q>MAX){$('#aErr').textContent='每单最多 20 张 Max 20 seats per order.';return}
   sel.push(...best.c);$('#aErr').textContent='';draw();panel();
-  const s=seats.get(best.c[0]),w=$('#wrap');if(z>1){w.scrollLeft=(s.x-80)/740*w.scrollWidth-w.clientWidth/2;w.scrollTop=(s.y-262)/594*w.scrollHeight-w.clientHeight/2}};
+  const s=seats.get(best.c[0]),w=$('#wrap');if(z>1){w.scrollLeft=(s.x-80)/740*w.scrollWidth-w.clientWidth/2;w.scrollTop=(s.y-262)/560*w.scrollHeight-w.clientHeight/2}};
 // checkout
 const M=$('#modal'),MC=$('#mc');let buyer={name:'',email:'',phone:'',payMethod:'',note:''};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
