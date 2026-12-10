@@ -17,7 +17,7 @@ const CONFIG = {
   SHEET_ID: '',  // leave blank: setup() creates a new Sheet and remembers it
   PAGE_URL: 'https://jmu8888.github.io/2027-gala-tickets/',
   EVENT: '2027《华府春晚》 2027 Washington Chinese New Year Gala',
-  EVENT_LINE: '2027年2月7日（周日）18:00 入场 · GMU Center for the Arts Concert Hall · 4373 Mason Pond Dr, Fairfax, VA',
+  EVENT_LINE: '2027年2月7日（周日）18:30 开演 Show 6:30 PM · GMU Center for the Arts Concert Hall · 4373 Mason Pond Dr, Fairfax, VA',
   MAX_SEATS: 20,
   GROUP_MIN: 10, GROUP_DISCOUNT: 0.20,  // 10+ seats: 20% off
   SEND_EMAIL: true,                     // email the buyer a confirmation

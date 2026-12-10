@@ -82,8 +82,8 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 </head>
 <body>
 <header class="top">
-  <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala · Tickets</small></h1>
-  <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:00 入场 doors</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
+  <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala</small></h1>
+  <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:30 开演 Show 6:30 PM</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
 </header>
 <main>
 <section>
@@ -259,7 +259,7 @@ function tickets(o,email){const cat=id=>seats.get(id);
   MC.innerHTML=`${steps(2)}<h2 id="mh">订票成功 Your seats are booked</h2>
   <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 ${fmt(+o.total)} · 状态 ${esc(o.status)}${email?`<br>确认邮件已发至 Confirmation sent to ${esc(email)}`:''}</p>
   <p class="note">请保存此页或订单号。入场时出示电子票或订单号。Save this page or your order number and show it at the door.</p>
-  <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${s?label(s)+' · '+fmt(s.p):esc(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:00 入场 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
+  <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${s?label(s)+' · '+fmt(s.p):esc(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:30 开演 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
   ${API?'':'<p class="note">演示模式：未连接售票表格，此订单只存在本浏览器。Demo mode: not connected to the Sheet.</p>'}
   <button class="btn" id="c3">完成 Done</button>`;$('#c3').onclick=close;M.classList.add('on')}
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
