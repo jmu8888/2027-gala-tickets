@@ -34,6 +34,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .top{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 20px max(4vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
 .top h1{margin:0;font:900 clamp(28px,4.4vw,46px)/1.05 "Noto Serif SC",serif;color:var(--gold);text-wrap:balance}
 .top h1 small{display:block;font:500 16px/1.4 "Noto Sans SC",sans-serif;color:#fff;margin-top:6px}
+.deal{display:inline-block;margin-top:10px;font-family:"Noto Sans SC",sans-serif;line-height:1.4;background:var(--gold);color:#5a0d10;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:#ffe9e4}.meta b{color:#fff;font-weight:700}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px,env(safe-area-inset-right,0px)) 40px max(4vw,16px,env(safe-area-inset-left,0px));max-width:1400px;margin:0 auto}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -82,7 +83,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
 </head>
 <body>
 <header class="top">
-  <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala</small></h1>
+  <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala</small><span class="deal">团购优惠：订购10张以上 20% off · Group deal: 10+ tickets 20% off</span></h1>
   <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:30 开演 Show 6:30 PM</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
 </header>
 <main>
@@ -178,7 +179,7 @@ function panel(){
   const L=$('#list');
   L.innerHTML=sel.length?sel.map(id=>{const s=seats.get(id);return`<li><i style="background:${PR[s.p]}"></i><span>${label(s)}<br><small style="color:var(--mut)">${s.lvl.split(' ')[1]} · Row ${s.row} Seat ${s.n}${s.wc?' · Wheelchair':''}</small></span><b class="num">${fmt(s.p)}</b><button data-rm="${id}" aria-label="移除 Remove ${id}">×</button></li>`}).join(''):'<li class="empty">在座位图上点选座位，或用上方自动选座。Tap seats on the map, or use Best available.</li>';
   const t=totals();
-  $('#sum').innerHTML=`<span>${sel.length} 张 tickets</span><span class="num">${fmt(t.sub)}</span>`+(t.disc?`<span>团体八折 Group 20% off</span><span class="num">−${fmt(t.disc)}</span>`:'')+`<span class="t">合计 Total</span><span class="num t">${fmt(t.tot)}</span>`;
+  $('#sum').innerHTML=`<span>${sel.length} 张 tickets</span><span class="num">${fmt(t.sub)}</span>`+(t.disc?`<span>团体八折 Group 20% off</span><span class="num">−${fmt(t.disc)}</span>`:'')+(sel.length&&sel.length<10?`<span style="grid-column:1/-1;color:var(--acc);font-size:14px">再选 ${10-sel.length} 张即享八折 Add ${10-sel.length} more for 20% off</span>`:'')+`<span class="t">合计 Total</span><span class="num t">${fmt(t.tot)}</span>`;
   $('#go').disabled=$('#mGo').disabled=!sel.length;
   $('#mTxt').textContent=sel.length?`${sel.length} 张 · ${fmt(t.tot)}`:'未选座 No seats yet';$('#go').disabled=$('#mGo').disabled=!sel.length||(API&&!online);
   store.set('g27-cart',sel);
