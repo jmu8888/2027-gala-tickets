@@ -152,7 +152,10 @@ function seatList_(s) { return String(s || '').toUpperCase().split(/[\s,，;；]
 
 function ss_() {
   const id = CONFIG.SHEET_ID || PropertiesService.getScriptProperties().getProperty('SHEET_ID');
-  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActive();
+  if (id) return SpreadsheetApp.openById(id);
+  const active = SpreadsheetApp.getActive(); // script made from inside a Sheet (Extensions → Apps Script)
+  if (active && active.getSheetByName('orders')) return active;
+  return setup(); // first run: create the Sheet automatically
 }
 function sheet_(name) {
   const sh = ss_().getSheetByName(name);
@@ -203,4 +206,5 @@ function setup() {
   ['Sheet1', '工作表1'].forEach(n => { const s = ss.getSheetByName(n); if (s && ss.getSheets().length > 1) ss.deleteSheet(s); });
   console.log('Sheet: ' + ss.getUrl());
   console.log('Seats on sale: ' + Object.keys(catalog_()).length);
+  return ss;
 }
