@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027《华府春晚》购票</title>
+<meta name="description" content="2027《华府春晚》在线选座订票 · 2027 Washington Chinese New Year Gala seat booking, GMU Center for the Arts, Feb 7, 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+/* VOICE: festive but orderly, a box office on gala night
+   IDEA: the theatre's own seat chart, coloured by price, behaves like the ticket counter
+   PICTURE: the full concert hall map (stage, orchestra fan, upper rows) at the top, large
+   COLOUR and TYPE: lacquer red band + gold; price tiers vermilion/jade/blue/gold; Noto Serif SC 900 + Noto Sans SC
+   LAYOUT: red header band, map (2/3) beside sticky order panel; stacks under 900px with a sticky checkout bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140d0e);--surf:light-dark(#faf6f4,#1e1517);--ink:light-dark(#1f1416,#f3eae8);--mut:light-dark(#6d5f60,#ab9d9c);--line:light-dark(#eadfdc,#3a2c2e);
+--red:#9b1b1f;--gold:#f2c867;--acc:light-dark(#9b1b1f,#ff7a6b);
+--p100:light-dark(#d23a2a,#ff6b57);--p50:light-dark(#1f9a6b,#3cc48c);--p30:light-dark(#2f6fd6,#6c9cf0);--p25:light-dark(#d9a21b,#e6b740);
+--sold:light-dark(#d9d1cf,#3d3234);--sel:light-dark(#1f1416,#ffffff);--media:light-dark(#8a8081,#554a4b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{background:var(--red);color:#fff;padding:22px max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font:900 clamp(28px,4.4vw,46px)/1.05 "Noto Serif SC",serif;color:var(--gold);text-wrap:balance}
+.top h1 small{display:block;font:500 16px/1.4 "Noto Sans SC",sans-serif;color:#fff;margin-top:6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:#ffe9e4}.meta b{color:#fff;font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:14px;white-space:nowrap}
+.chip i{width:13px;height:13px;border-radius:3px;display:inline-block}.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.zoom{margin-left:auto;display:flex;gap:6px}.zoom button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:19px}
+.mapwrap{border:1px solid var(--line);border-radius:16px;background:var(--surf);overflow:auto;max-height:80vh;position:relative;touch-action:pan-x pan-y}
+#map{display:block;width:100%;height:auto;margin:0 auto;user-select:none}
+#map .s{cursor:pointer;transition:opacity .15s}#map .s.x{cursor:not-allowed}
+#map.dim .s:not(.hi){opacity:.18}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mut);margin-top:10px}.key span{display:inline-flex;gap:6px;align-items:center}
+.key i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:7px;white-space:nowrap;z-index:9;display:none}
+aside{position:sticky;top:16px;align-self:start;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);display:flex;flex-direction:column;gap:14px}
+aside h2,.modal h2{margin:0;font:700 22px/1.2 "Noto Serif SC",serif}
+.hold{font-size:14px;color:var(--acc);font-weight:500}
+.auto{display:grid;grid-template-columns:1fr 76px auto;gap:6px}
+select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surf);font-size:16px;width:100%}
+.list{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li i{width:12px;height:12px;border-radius:3px;flex:none}.list li span{flex:1}
+.list button{border:0;background:none;color:var(--mut);width:36px;height:36px;border-radius:8px;font-size:18px}
+.empty{color:var(--mut);font-size:15px;padding:10px 0;margin:0}
+.sum{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:15px}.sum .t{font-size:22px;font-weight:700}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:17px;padding:0 18px}
+.btn:disabled{opacity:.4;cursor:not-allowed}.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.note{font-size:13px;color:var(--mut);margin:0}
+.mbar{display:none}
+.modal{position:fixed;inset:0;background:rgba(20,8,10,.55);display:none;place-items:center;padding:16px;z-index:20}
+.modal.on{display:grid}
+.card{background:var(--bg);border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.steps{display:flex;gap:6px;font-size:13px;color:var(--mut)}.steps b{color:var(--acc)}
+.pay{border:1px dashed var(--line);border-radius:12px;padding:14px;background:var(--surf);font-size:14px}
+.row2{display:flex;gap:10px;flex-wrap:wrap}.row2>*{flex:1}
+.tix{display:grid;gap:10px}
+.tk{display:grid;grid-template-columns:1fr 84px;gap:10px;border-radius:12px;padding:14px;background:var(--red);color:#fff;position:relative}
+.tk b{color:var(--gold);font:900 18px/1.2 "Noto Serif SC",serif}.tk div{font-size:14px}
+.tk svg{width:84px;height:84px;background:#fff;border-radius:6px;padding:4px}
+.err{color:var(--acc);font-size:14px;margin:0;min-height:1em}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}
+ .mbar{display:flex;position:sticky;bottom:0;gap:10px;align-items:center;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:5}
+ .mbar span{flex:1;font-size:15px}.mapwrap{max-height:70vh}}
+@media(prefers-reduced-motion:reduce){#map .s{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>2027《华府春晚》选座购票<small>2027 Washington Chinese New Year Gala · Tickets</small></h1>
+  <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:00 入场 doors</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
+</header>
+<main>
+<section>
+  <div class="bar" id="chips" aria-label="票价 Price tiers"></div>
+  <div class="mapwrap" id="wrap"><svg id="map" viewBox="80 262 740 594" role="img" aria-label="座位图 Seating chart"></svg></div>
+  <div class="key">
+    <span><i style="background:var(--sel)"></i>已选 Selected</span><span><i style="background:var(--sold)"></i>已售 Sold</span>
+    <span><i style="border:1.5px solid var(--mut)"></i>第5排 E 嘉宾预留 Reserved for guests</span><span><i style="background:var(--media)"></i>S–T 媒体区 Media</span>
+    <span>♿ 轮椅位 Wheelchair (row G)</span>
+  </div>
+  <p class="note" id="mode" style="margin-top:6px"></p>
+</section>
+<aside id="panel">
+  <h2>已选座位 <span style="font:500 15px/1 inherit;font-family:inherit;color:var(--mut)">Your seats</span></h2>
+  <div>
+    <div class="note" style="margin-bottom:6px">自动选最佳连座 Best available</div>
+    <div class="auto"><select id="aP" aria-label="票价"></select><select id="aQ" aria-label="张数"></select><button class="btn ghost" id="aGo">选座</button></div>
+    <p class="err" id="aErr"></p>
+  </div>
+  <ul class="list" id="list"></ul>
+  <div class="sum" id="sum"></div>
+  <button class="btn" id="go" disabled>订票 Book seats</button>
+  <p class="note">每单最多 20 张。10 张及以上团体票享八折。Up to 20 seats per order; 10+ seats get 20% off. 本网页不收款，票务组会联系您付款。No payment online; the ticket team will contact you.</p>
+</aside>
+</main>
+<div class="mbar"><span id="mTxt">未选座 No seats yet</span><button class="btn" id="mGo" disabled>订票</button></div>
+<div class="tip" id="tip"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mh"><div class="card" id="mc"></div></div>
+<footer class="note" style="padding:0 max(4vw,16px) 30px;max-width:1400px;margin:0 auto">
+  座位与票价依据《2027 GMU Ticket Seating Plan v1.1》：第一层 A–R 排、楼座 AA–JJ 排开售；S、T 排媒体区，U、V 排不售；第5排（E）预留嘉宾；G 排 4 个轮椅位开售。
+  <button class="btn ghost" id="reset" hidden style="min-height:36px;font-size:13px;margin-left:8px">清除演示订单 Reset demo</button>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+// ===== 设置 SETTINGS: paste your Apps Script Web app URL (ends in /exec). Blank = offline demo. =====
+const API='';
+
+const $=s=>document.querySelector(s);
+const PR={100:'var(--p100)',50:'var(--p50)',30:'var(--p30)',25:'var(--p25)'};
+const ORCH=[['A',[[1,4,30],[5,20,50],[21,24,30]]],['B',[[1,5,30],[6,21,50],[22,26,30]]],['C',[[1,5,30],[6,21,50],[22,26,30]]],
+['D',[[1,6,30],[7,24,100],[25,30,30]]],['E',[[1,9,30],[10,28,100],[29,37,30]],'guest'],['F',[[1,9,30],[10,29,100],[30,38,30]]],
+['G',[[1,9,30],[10,28,100],[29,37,30]],'wc'],['H',[[1,12,30],[13,32,100],[33,44,30]]],['J',[[1,12,25],[13,33,50],[34,45,25]]],
+['K',[[1,13,25],[14,35,50],[36,48,25]]],['L',[[1,14,25],[15,37,30],[38,51,25]]],['M',[[1,12,25],[13,36,30],[37,47,25]]],
+['N',[[1,12,25],[13,37,30],[38,49,25]]],['P',[[1,16,25],[17,40,25],[41,56,25]]],['Q',[[1,16,25],[17,42,25],[43,59,25]]],
+['R',[[1,17,25],[18,43,25],[44,60,25]]],['S',[[1,17,0],[18,43,0],[44,59,0]],'media'],['T',[[1,17,0],[18,43,0],[44,60,0]],'media']];
+const UP=[['AA',[[1,14,25],[15,42,30],[43,56,25]]],['BB',[[1,14,25],[15,42,30],[43,56,25]]],['CC',[[1,13,25],[14,41,30],[42,54,25]]],
+['DD',[[1,15,25],[16,43,30],[44,58,25]]],['EE',[[1,60,25]]],['FF',[[1,58,25]]],['GG',[[1,58,25]]],['HH',[[1,60,25]]],['JJ',[[1,58,25]]]];
+const P=11,SZ=9,AG=14,CX=450,CY=1192,MAX=20;
+const seats=new Map(),rowOrder=[];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bought=new Set(API?[]:store.get('g27-sold',[])),online=false;
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const sampleSold=(id,p)=>hash(id)%100<(p>=50?34:p==30?24:14);
+function addSeat(o){seats.set(o.id,o)}
+// orchestra arcs
+ORCH.forEach(([r,segs,flag],i)=>{
+  const R=420+i*17,seq=[];
+  if(flag=='wc')seq.push({n:101,wc:1},{n:102,wc:1},'gap');
+  segs.forEach((g,k)=>{if(k)seq.push('gap');for(let n=g[0];n<=g[1];n++)seq.push({n,p:g[2]})});
+  if(flag=='wc')seq.push('gap',{n:138,wc:1},{n:139,wc:1});
+  const L=seq.reduce((a,s)=>a+(s=='gap'?AG:P),0);let s=-L/2;const ids=[];
+  for(const q of seq){if(q=='gap'){s+=AG;continue}
+    const th=(s+P/2)/R,id=r+'-'+q.n,p=q.wc?30:q.p;
+    addSeat({id,row:r,n:q.n,p,x:CX+R*Math.sin(th),y:CY-R*Math.cos(th),a:th*180/Math.PI,flag:flag||'',wc:!!q.wc,lvl:'第一层 Orchestra'});ids.push(id);s+=P}
+  rowOrder.push({r,ids,lab:[-L/2-11,L/2+11].map(v=>[CX+R*Math.sin(v/R),CY-R*Math.cos(v/R)])});
+});
+UP.forEach(([r,segs],j)=>{const n=segs[segs.length-1][1],L=n*P,y=432-j*15,ids=[];
+  segs.forEach(g=>{for(let k=g[0];k<=g[1];k++){const id=r+'-'+k;addSeat({id,row:r,n:k,p:g[2],x:CX-L/2+(k-.5)*P,y,a:0,flag:'',lvl:'楼座 Upper'});ids.push(id)}});
+  rowOrder.push({r,ids,lab:[[CX-L/2-13,y],[CX+L/2+13,y]]})});
+const state=id=>{const s=seats.get(id);if(s.flag=='media')return'media';if(s.flag=='guest')return'guest';if(bought.has(id)||(!API&&!s.wc&&sampleSold(id,s.p)))return'sold';return'open'};
+let sel=store.get('g27-cart',[]).filter(id=>seats.has(id)&&state(id)=='open'),filt=0;
+// draw
+const svg=$('#map');
+function draw(){
+  let h=`<path d="M310 818 Q450 790 590 818 L578 846 Q450 822 322 846Z" fill="var(--red)"/><text x="450" y="836" text-anchor="middle" font-size="12" fill="#f2c867" font-weight="700">舞台 STAGE</text>`;
+  h+=`<text x="450" y="292" text-anchor="middle" font-size="12" fill="var(--mut)">楼座 Upper section · AA–JJ</text><line x1="110" y1="448" x2="790" y2="448" stroke="var(--line)" stroke-width="2"/>`;
+  h+=`<text x="450" y="468" text-anchor="middle" font-size="12" fill="var(--mut)">第一层 Orchestra · A–R</text>`;
+  for(const ro of rowOrder)for(const [x,y] of ro.lab)h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--mut)">${ro.r}</text>`;
+  for(const s of seats.values()){const st=state(s.id),on=sel.includes(s.id);
+    let fill=on?'var(--sel)':st=='open'?PR[s.p]:st=='media'?'var(--media)':st=='guest'?'none':'var(--sold)';
+    const stroke=st=='guest'?' stroke="var(--mut)" stroke-width="1"':'';
+    const cls='s'+(st!='open'?' x':'')+(filt&&s.p==filt&&st=='open'?' hi':'');
+    h+=`<rect class="${cls}" data-id="${s.id}" x="${(s.x-SZ/2).toFixed(1)}" y="${(s.y-SZ/2).toFixed(1)}" width="${SZ}" height="${SZ}" rx="${s.wc?4.5:2}" fill="${fill}"${stroke} transform="rotate(${s.a.toFixed(1)} ${s.x.toFixed(1)} ${s.y.toFixed(1)})"/>`;
+    if(s.wc)h+=`<text x="${s.x.toFixed(1)}" y="${(s.y+2.6).toFixed(1)}" text-anchor="middle" font-size="7" fill="${on?'var(--bg)':'#fff'}" pointer-events="none">♿</text>`}
+  svg.innerHTML=h;svg.classList.toggle('dim',!!filt);
+}
+const fmt=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+function totals(){const sub=sel.reduce((a,id)=>a+seats.get(id).p,0),disc=sel.length>=10?sub*.2:0;return{sub,disc,tot:sub-disc}}
+const label=s=>`${s.lvl.split(' ')[0]} ${s.row}排 ${s.wc?'轮椅位 ':''}${s.n}号`;
+function panel(){
+  const L=$('#list');
+  L.innerHTML=sel.length?sel.map(id=>{const s=seats.get(id);return`<li><i style="background:${PR[s.p]}"></i><span>${label(s)}<br><small style="color:var(--mut)">${s.lvl.split(' ')[1]} · Row ${s.row} Seat ${s.n}${s.wc?' · Wheelchair':''}</small></span><b class="num">${fmt(s.p)}</b><button data-rm="${id}" aria-label="移除 Remove ${id}">×</button></li>`}).join(''):'<li class="empty">在座位图上点选座位，或用上方自动选座。Tap seats on the map, or use Best available.</li>';
+  const t=totals();
+  $('#sum').innerHTML=`<span>${sel.length} 张 tickets</span><span class="num">${fmt(t.sub)}</span>`+(t.disc?`<span>团体八折 Group 20% off</span><span class="num">−${fmt(t.disc)}</span>`:'')+`<span class="t">合计 Total</span><span class="num t">${fmt(t.tot)}</span>`;
+  $('#go').disabled=$('#mGo').disabled=!sel.length;
+  $('#mTxt').textContent=sel.length?`${sel.length} 张 · ${fmt(t.tot)}`:'未选座 No seats yet';$('#go').disabled=$('#mGo').disabled=!sel.length||(API&&!online);
+  store.set('g27-cart',sel);
+}
+function toggle(id){const s=seats.get(id);if(!s||state(id)!='open')return;
+  const i=sel.indexOf(id);if(i>=0)sel.splice(i,1);else{if(sel.length>=MAX){$('#aErr').textContent='每单最多 20 张 Max 20 seats per order.';return}sel.push(id)}
+  $('#aErr').textContent='';draw();panel()}
+svg.addEventListener('click',e=>{const id=e.target.dataset?.id;if(id)toggle(id)});
+const tip=$('#tip');
+svg.addEventListener('pointermove',e=>{const id=e.target.dataset?.id;if(!id||e.pointerType=='touch'){tip.style.display='none';return}
+  const s=seats.get(id),st=state(id);
+  tip.textContent=`${s.lvl} · ${s.row}排 ${s.n}号 · `+({open:fmt(s.p),sold:'已售 Sold',guest:'嘉宾预留 Reserved',media:'媒体区 Media'})[st]+(s.wc?' · ♿':'');
+  tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+14+'px'});
+svg.addEventListener('pointerleave',()=>tip.style.display='none');
+$('#list').addEventListener('click',e=>{const id=e.target.dataset.rm;if(id)toggle(id)});
+// chips & zoom
+const tiers=[100,50,30,25];
+const count=p=>[...seats.values()].filter(s=>s.p==p&&state(s.id)=='open').length;
+function chips(){$('#chips').innerHTML=tiers.map(p=>`<button class="chip" data-p="${p}" aria-pressed="${filt==p}"><i style="background:${PR[p]}"></i>${fmt(p)}${p==100?' VIP':''} <small style="color:var(--mut)">余 ${count(p)}</small></button>`).join('')+`<div class="zoom"><button id="zo" aria-label="缩小 Zoom out">−</button><button id="zi" aria-label="放大 Zoom in">+</button></div>`;
+  $('#zi').onclick=()=>zoom(1.4);$('#zo').onclick=()=>zoom(1/1.4)}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;filt=filt==+b.dataset.p?0:+b.dataset.p;chips();draw()});
+let z=1;function zoom(f){const w=$('#wrap'),cx=(w.scrollLeft+w.clientWidth/2)/w.scrollWidth,cy=(w.scrollTop+w.clientHeight/2)/w.scrollHeight;
+  z=Math.min(3.5,Math.max(1,z*f));svg.style.width=z*100+'%';w.scrollLeft=cx*w.scrollWidth-w.clientWidth/2;w.scrollTop=cy*w.scrollHeight-w.clientHeight/2}
+// best available
+$('#aP').innerHTML=tiers.map(p=>`<option value="${p}">${fmt(p)}${p==100?' VIP':''}</option>`).join('')+'<option value="wc">♿ 轮椅位 $30</option>';
+$('#aQ').innerHTML=Array.from({length:10},(_,i)=>`<option>${i+1}</option>`).join('');
+$('#aGo').onclick=()=>{const v=$('#aP').value,q=+$('#aQ').value;let best=null;
+  for(const ro of rowOrder){let run=[];const cand=[];
+    for(const id of ro.ids){const s=seats.get(id);const ok=state(id)=='open'&&!sel.includes(id)&&(v=='wc'?s.wc:!s.wc&&s.p==+v);
+      if(ok){run.push(id);if(run.length>=q)cand.push(run.slice(-q))}else run=[]}
+    for(const c of cand){const m=(seats.get(c[0]).n+seats.get(c[c.length-1]).n)/2,mid=(seats.get(ro.ids[0]).n+seats.get(ro.ids[ro.ids.length-1]).n)/2,d=Math.abs(m-mid);if(!best||d<best.d)best={c,d}}
+    if(best)break}
+  if(!best){$('#aErr').textContent='该票价没有足够的连座，请换张数或票价。Not enough seats together at this price.';return}
+  if(sel.length+q>MAX){$('#aErr').textContent='每单最多 20 张 Max 20 seats per order.';return}
+  sel.push(...best.c);$('#aErr').textContent='';draw();panel();
+  const s=seats.get(best.c[0]),w=$('#wrap');if(z>1){w.scrollLeft=(s.x-80)/740*w.scrollWidth-w.clientWidth/2;w.scrollTop=(s.y-262)/594*w.scrollHeight-w.clientHeight/2}};
+// checkout
+const M=$('#modal'),MC=$('#mc');let buyer={name:'',email:'',phone:'',payMethod:'',note:''};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const steps=n=>`<div class="steps">${['联系信息 Contact','确认 Review','电子票 Tickets'].map((t,i)=>i==n?`<b>${i+1}. ${t}</b>`:`<span>${i+1}. ${t}</span>`).join('<span>›</span>')}</div>`;
+function open(){if(!sel.length)return;step1();M.classList.add('on')}
+function close(){M.classList.remove('on')}
+function step1(){MC.innerHTML=`${steps(0)}<h2 id="mh">联系信息 Contact details</h2>
+  <form id="f1" style="display:flex;flex-direction:column;gap:12px" novalidate>
+  <label>姓名 Name<input id="fn" autocomplete="name" required value="${esc(buyer.name)}"></label>
+  <label>电子邮箱 Email（电子票将发送至此 e-tickets go here）<input id="fe" type="email" autocomplete="email" required value="${esc(buyer.email)}"></label>
+  <label>手机 Phone（可选 optional）<input id="fp" type="tel" autocomplete="tel" value="${esc(buyer.phone)}"></label>
+  <label>打算如何付款 How you plan to pay<select id="fm">${['','Zelle','微信 WeChat Pay','现金 Cash','支票 Check','其他 Other'].map(v=>`<option ${v==buyer.payMethod?'selected':''} value="${v}">${v||'请选择 Choose'}</option>`).join('')}</select></label>
+  <label>备注 Note（可选 optional）<input id="fx" maxlength="300" value="${esc(buyer.note)}"></label>
+  <input id="fw" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+  <p class="err" id="fErr"></p><div class="row2"><button type="button" class="btn ghost" id="c1">返回选座 Back</button><button class="btn">下一步 Continue</button></div></form>`;
+  $('#c1').onclick=close;
+  $('#f1').onsubmit=e=>{e.preventDefault();buyer={name:$('#fn').value.trim(),email:$('#fe').value.trim(),phone:$('#fp').value.trim(),payMethod:$('#fm').value,note:$('#fx').value.trim(),website:$('#fw').value};
+    if(!buyer.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyer.email)){$('#fErr').textContent='请填写姓名和有效邮箱。Please enter your name and a valid email.';return}step2()};
+  $('#fn').focus()}
+function step2(){const t=totals();
+  MC.innerHTML=`${steps(1)}<h2 id="mh">确认订票 Review your booking</h2>
+  <ul class="list">${sel.map(id=>{const s=seats.get(id);return`<li><i style="background:${PR[s.p]}"></i><span>${label(s)}</span><b class="num">${fmt(s.p)}</b></li>`}).join('')}</ul>
+  <div class="sum"><span>小计 Subtotal</span><span class="num">${fmt(t.sub)}</span>${t.disc?`<span>团体八折 Group 20% off</span><span class="num">−${fmt(t.disc)}</span>`:''}<span class="t">应付 Total due</span><span class="num t">${fmt(t.tot)}</span></div>
+  <div class="pay"><b>${esc(buyer.name)}</b> · ${esc(buyer.email)}${buyer.phone?' · '+esc(buyer.phone):''}${buyer.payMethod?'<br>付款方式 Pay by: '+esc(buyer.payMethod):''}<br>本网页不收款。提交后座位即为您保留，票务组会联系您付款。No payment is taken here: your seats are booked when you submit, and the ticket team will contact you about payment.</div>
+  <p class="err" id="sErr"></p>
+  <div class="row2"><button class="btn ghost" id="c2">上一步 Back</button><button class="btn" id="payb">确认订票 Confirm booking</button></div>`;
+  $('#c2').onclick=step1;$('#payb').onclick=submit}
+async function submit(){const b=$('#payb');b.disabled=true;b.textContent='提交中 Saving…';
+  if(!API){setTimeout(()=>{const t=totals(),no='HF27-'+(hash(sel.join()+Date.now())%900000+100000);sel.forEach(id=>bought.add(id));store.set('g27-sold',[...bought]);
+    const o={orderNo:no,status:'已预订',name:buyer.name,seats:sel.slice(),subtotal:t.sub,discount:t.disc,total:t.tot};sel=[];draw();panel();chips();tickets(o,buyer.email)},700);return}
+  try{const r=await post({action:'order',seats:sel,...buyer});
+    if(r.ok){r.order.seats.forEach(id=>bought.add(id));sel=[];draw();panel();chips();tickets(r.order,buyer.email);return}
+    if(r.conflicts){sel=sel.filter(id=>!r.conflicts.includes(id));r.conflicts.forEach(id=>bought.add(id));draw();panel();chips()}
+    $('#sErr').textContent=(r.error||'提交失败 Could not save')+(r.conflicts?'：'+r.conflicts.join(', ')+'。已从您的选择中移除，请重新选座。Removed from your selection.':'');
+    b.disabled=false;b.textContent='确认订票 Confirm booking';if(r.conflicts&&!sel.length)$('#payb').disabled=true}
+  catch(e){$('#sErr').textContent='网络错误，请重试。Network error, please try again.';b.disabled=false;b.textContent='确认订票 Confirm booking'}}
+function qr(seed){if(window.qrcode){try{const q=qrcode(0,'M');q.addData(seed);q.make();return q.createSvgTag({cellSize:3,margin:1,scalable:true})}catch(e){}}return''}
+function fakeqr(seed){let h=hash(seed),c='';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+  let on;if(f){const a=x>13?x-14:x,b=y>13?y-14:y;on=a==0||a==6||b==0||b==6||(a>1&&a<5&&b>1&&b<5)}else{h=Math.imul(h^(h>>>15),2246822507)>>>0;on=h%2}
+  if(on)c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return`<svg viewBox="0 0 21 21" aria-hidden="true"><g fill="#1f1416">${c}</g></svg>`}
+function tickets(o,email){const cat=id=>seats.get(id);
+  MC.innerHTML=`${steps(2)}<h2 id="mh">订票成功 Your seats are booked</h2>
+  <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 ${fmt(+o.total)} · 状态 ${esc(o.status)}${email?`<br>确认邮件已发至 Confirmation sent to ${esc(email)}`:''}</p>
+  <p class="note">请保存此页或订单号。入场时出示电子票或订单号。Save this page or your order number and show it at the door.</p>
+  <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${s?label(s)+' · '+fmt(s.p):esc(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:00 入场 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
+  ${API?'':'<p class="note">演示模式：未连接售票表格，此订单只存在本浏览器。Demo mode: not connected to the Sheet.</p>'}
+  <button class="btn" id="c3">完成 Done</button>`;$('#c3').onclick=close;M.classList.add('on')}
+async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);
+    const lost=sel.filter(id=>bought.has(id));if(lost.length){sel=sel.filter(id=>!bought.has(id));$('#aErr').textContent='这些座位刚被别人订走 Just taken: '+lost.join(', ')}
+    $('#mode').textContent='座位状态实时更新 Live seat status · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
+  catch(e){online=false;$('#mode').textContent='暂时无法连接售票系统，请稍后刷新。Can\'t reach the booking system right now; please refresh shortly.'}
+  draw();panel();chips()}
+$('#go').onclick=open;$('#mGo').onclick=open;
+M.addEventListener('click',e=>{if(e.target==M)close()});document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+$('#reset').onclick=()=>{bought=new Set();sel=[];store.set('g27-sold',[]);store.set('g27-orders',[]);draw();panel();chips()};
+if(!API){$('#mode').textContent='演示模式：已售座位为示例数据，订单只存在本浏览器。Demo mode: sample sold seats; bookings stay in this browser.';$('#reset').hidden=false}
+chips();draw();panel();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+{const q=new URLSearchParams(location.search);if(API&&q.get('order'))fetch(API+'?order='+encodeURIComponent(q.get('order'))+'&email='+encodeURIComponent(q.get('email')||'')).then(r=>r.json()).then(r=>{if(r.ok)tickets(r.order,'');else $('#aErr').textContent=r.error}).catch(()=>{})}
+if(innerWidth<600){zoom(2.4);const w=$('#wrap');w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;w.scrollTop=w.scrollHeight*.45}
+}
+</script>
+</body>
+</html>
