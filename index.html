@@ -107,7 +107,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
   <ul class="list" id="list"></ul>
   <div class="sum" id="sum"></div>
   <button class="btn" id="go" disabled>订票 Book seats</button>
-  <p class="note">每单最多 20 张。10 张及以上团体票享八折。Up to 20 seats per order; 10+ seats get 20% off. 本网页不收款，票务组会联系您付款。No payment online; the ticket team will contact you.</p>
+  <p class="note">每单最多 20 张。10 张及以上团体票享八折。Up to 20 seats per order; 10+ seats get 20% off. 可用 PayPal 在线付款，或选现金、支票、其它方式（请等候售票组回复，或致电 <span id="ct">余本智 202-271-2310</span>）。Pay online with PayPal, or choose cash, check or other and the ticket team will contact you.</p>
 </aside>
 </main>
 <div class="mbar"><span id="mTxt">未选座 No seats yet</span><button class="btn" id="mGo" disabled>订票</button></div>
@@ -218,8 +218,10 @@ $('#aGo').onclick=()=>{const v=$('#aP').value,q=+$('#aQ').value;let best=null;
   const s=seats.get(best.c[0]),w=$('#wrap');if(z>1){w.scrollLeft=(s.x-80)/740*w.scrollWidth-w.clientWidth/2;w.scrollTop=(s.y-262)/560*w.scrollHeight-w.clientHeight/2}};
 // checkout
 const M=$('#modal'),MC=$('#mc');let buyer={name:'',email:'',phone:'',payMethod:'',note:''};
+let cfg={paypalClientId:'',contact:'余本智 202-271-2310',paypalAccount:'Ticket@cccaa.org'};
+const METHODS=['PayPal','现金 Cash','支票 Check','其它 Other'];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const steps=n=>`<div class="steps">${['联系信息 Contact','确认 Review','电子票 Tickets'].map((t,i)=>i==n?`<b>${i+1}. ${t}</b>`:`<span>${i+1}. ${t}</span>`).join('<span>›</span>')}</div>`;
+const steps=n=>`<div class="steps">${['联系信息 Contact','确认 Review','付款 / 完成 Pay / Done'].map((t,i)=>i==n?`<b>${i+1}. ${t}</b>`:`<span>${i+1}. ${t}</span>`).join('<span>›</span>')}</div>`;
 function open(){if(!sel.length)return;step1();M.classList.add('on')}
 function close(){M.classList.remove('on')}
 function step1(){MC.innerHTML=`${steps(0)}<h2 id="mh">联系信息 Contact details</h2>
@@ -227,44 +229,76 @@ function step1(){MC.innerHTML=`${steps(0)}<h2 id="mh">联系信息 Contact detai
   <label>姓名 Name<input id="fn" autocomplete="name" required value="${esc(buyer.name)}"></label>
   <label>电子邮箱 Email（电子票将发送至此 e-tickets go here）<input id="fe" type="email" autocomplete="email" required value="${esc(buyer.email)}"></label>
   <label>手机 Phone（可选 optional）<input id="fp" type="tel" autocomplete="tel" value="${esc(buyer.phone)}"></label>
-  <label>打算如何付款 How you plan to pay<select id="fm">${['','Zelle','微信 WeChat Pay','现金 Cash','支票 Check','其他 Other'].map(v=>`<option ${v==buyer.payMethod?'selected':''} value="${v}">${v||'请选择 Choose'}</option>`).join('')}</select></label>
+  <label>付款方式 How you will pay<select id="fm" required>${['',...METHODS].map(v=>`<option ${v==buyer.payMethod?'selected':''} value="${v}">${v?v+(v=='PayPal'?(cfg.paypalClientId||!API?'（在线付款，即时出票 pay now, instant tickets）':' ('+cfg.paypalAccount+')'):''):'请选择 Choose'}</option>`).join('')}</select></label>
   <label>备注 Note（可选 optional）<input id="fx" maxlength="300" value="${esc(buyer.note)}"></label>
   <input id="fw" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
   <p class="err" id="fErr"></p><div class="row2"><button type="button" class="btn ghost" id="c1">返回选座 Back</button><button class="btn">下一步 Continue</button></div></form>`;
   $('#c1').onclick=close;
   $('#f1').onsubmit=e=>{e.preventDefault();buyer={name:$('#fn').value.trim(),email:$('#fe').value.trim(),phone:$('#fp').value.trim(),payMethod:$('#fm').value,note:$('#fx').value.trim(),website:$('#fw').value};
-    if(!buyer.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyer.email)){$('#fErr').textContent='请填写姓名和有效邮箱。Please enter your name and a valid email.';return}step2()};
+    if(!buyer.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(buyer.email)){$('#fErr').textContent='请填写姓名和有效邮箱。Please enter your name and a valid email.';return}
+    if(!buyer.payMethod){$('#fErr').textContent='请选择付款方式。Please choose how you will pay.';return}step2()};
   $('#fn').focus()}
+const ppLive=()=>buyer.payMethod=='PayPal'&&(!!cfg.paypalClientId||!API);
+function payNote(){if(ppLive())return`下一步用 PayPal 付款（可用 PayPal 账户或银行卡）。付款成功即出票，座位售出，并发确认邮件。座位为您保留 30 分钟。Next you pay with PayPal (account or card). Once paid, your tickets are issued and emailed. Seats are held for 30 minutes.`;
+  const call=`请等候售票组回复，或致电 ${esc(cfg.contact)}。Please wait for the ticket team to contact you, or call ${esc(cfg.contact)}.`;
+  if(buyer.payMethod=='PayPal')return`提交后座位为您保留。请用 PayPal 付款至 <b>${esc(cfg.paypalAccount)}</b>，并在备注中写订单号；售票组核对后确认。Your seats are reserved. Send PayPal payment to ${esc(cfg.paypalAccount)} with your order number in the note. ${call}`;
+  return`提交后座位为您保留，付款确认后门票生效。Your seats are reserved when you submit; tickets are valid once payment is confirmed.<br>${call}`}
 function step2(){const t=totals();
   MC.innerHTML=`${steps(1)}<h2 id="mh">确认订票 Review your booking</h2>
   <ul class="list">${sel.map(id=>{const s=seats.get(id);return`<li><i style="background:${PR[s.p]}"></i><span>${label(s)}</span><b class="num">${fmt(s.p)}</b></li>`}).join('')}</ul>
   <div class="sum"><span>小计 Subtotal</span><span class="num">${fmt(t.sub)}</span>${t.disc?`<span>团体八折 Group 20% off</span><span class="num">−${fmt(t.disc)}</span>`:''}<span class="t">应付 Total due</span><span class="num t">${fmt(t.tot)}</span></div>
-  <div class="pay"><b>${esc(buyer.name)}</b> · ${esc(buyer.email)}${buyer.phone?' · '+esc(buyer.phone):''}${buyer.payMethod?'<br>付款方式 Pay by: '+esc(buyer.payMethod):''}<br>本网页不收款。提交后座位即为您保留，票务组会联系您付款。No payment is taken here: your seats are booked when you submit, and the ticket team will contact you about payment.</div>
+  <div class="pay"><b>${esc(buyer.name)}</b> · ${esc(buyer.email)}${buyer.phone?' · '+esc(buyer.phone):''}<br>付款方式 Pay by: <b>${esc(buyer.payMethod)}</b><br>${payNote()}</div>
   <p class="err" id="sErr"></p>
-  <div class="row2"><button class="btn ghost" id="c2">上一步 Back</button><button class="btn" id="payb">确认订票 Confirm booking</button></div>`;
+  <div class="row2"><button class="btn ghost" id="c2">上一步 Back</button><button class="btn" id="payb">${ppLive()?'确认并用 PayPal 付款 Continue to PayPal':'确认订座 Confirm booking'}</button></div>`;
   $('#c2').onclick=step1;$('#payb').onclick=submit}
 async function submit(){const b=$('#payb');b.disabled=true;b.textContent='提交中 Saving…';
   if(!API){setTimeout(()=>{const t=totals(),no='HF27-'+(hash(sel.join()+Date.now())%900000+100000);sel.forEach(id=>bought.add(id));store.set('g27-sold',[...bought]);
-    const o={orderNo:no,status:'已预订',name:buyer.name,seats:sel.slice(),subtotal:t.sub,discount:t.disc,total:t.tot};sel=[];draw();panel();chips();tickets(o,buyer.email)},700);return}
+    const o={orderNo:no,status:ppLive()?'已付款':'已预订',payMethod:buyer.payMethod,name:buyer.name,seats:sel.slice(),subtotal:t.sub,discount:t.disc,total:t.tot};sel=[];draw();panel();chips();tickets(o,buyer.email)},700);return}
   try{const r=await post({action:'order',seats:sel,...buyer});
-    if(r.ok){r.order.seats.forEach(id=>bought.add(id));sel=[];draw();panel();chips();tickets(r.order,buyer.email);return}
+    if(r.ok){r.order.seats.forEach(id=>bought.add(id));sel=[];draw();panel();chips();if(r.order.status=='待付款')payStep(r.order);else tickets(r.order,buyer.email);return}
     if(r.conflicts){sel=sel.filter(id=>!r.conflicts.includes(id));r.conflicts.forEach(id=>bought.add(id));draw();panel();chips()}
     $('#sErr').textContent=(r.error||'提交失败 Could not save')+(r.conflicts?'：'+r.conflicts.join(', ')+'。已从您的选择中移除，请重新选座。Removed from your selection.':'');
-    b.disabled=false;b.textContent='确认订票 Confirm booking';if(r.conflicts&&!sel.length)$('#payb').disabled=true}
-  catch(e){$('#sErr').textContent='网络错误，请重试。Network error, please try again.';b.disabled=false;b.textContent='确认订票 Confirm booking'}}
+    b.disabled=false;b.textContent='重试 Try again';if(r.conflicts&&!sel.length)$('#payb').disabled=true}
+  catch(e){$('#sErr').textContent='网络错误，请重试。Network error, please try again.';b.disabled=false;b.textContent='重试 Try again'}}
 function qr(seed){if(window.qrcode){try{const q=qrcode(0,'M');q.addData(seed);q.make();return q.createSvgTag({cellSize:3,margin:1,scalable:true})}catch(e){}}return''}
 function fakeqr(seed){let h=hash(seed),c='';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
   let on;if(f){const a=x>13?x-14:x,b=y>13?y-14:y;on=a==0||a==6||b==0||b==6||(a>1&&a<5&&b>1&&b<5)}else{h=Math.imul(h^(h>>>15),2246822507)>>>0;on=h%2}
   if(on)c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return`<svg viewBox="0 0 21 21" aria-hidden="true"><g fill="#1f1416">${c}</g></svg>`}
-function tickets(o,email){const cat=id=>seats.get(id);
-  MC.innerHTML=`${steps(2)}<h2 id="mh">订票成功 Your seats are booked</h2>
-  <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 ${fmt(+o.total)} · 状态 ${esc(o.status)}${email?`<br>确认邮件已发至 Confirmation sent to ${esc(email)}`:''}</p>
-  <p class="note">请保存此页或订单号。入场时出示电子票或订单号。Save this page or your order number and show it at the door.</p>
-  <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${s?label(s)+' · '+fmt(s.p):esc(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:30 开演 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
+function tickets(o,email){const cat=id=>seats.get(id),paid=o.status=='已付款';
+  const seatRow=id=>{const s=cat(id);return s?label(s)+' · '+fmt(s.p):esc(id)};
+  MC.innerHTML=paid?`${steps(2)}<h2 id="mh">购票成功 Your tickets are confirmed</h2>
+  <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 已付 Paid ${fmt(+o.total)}${email?`<br>确认邮件已发至 Confirmation sent to ${esc(email)}`:''}</p>
+  <p class="note">请保存此页或确认邮件，入场时出示电子票。Save this page or the email and show your e-tickets at the door.</p>
+  <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${seatRow(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:30 开演 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
   ${API?'':'<p class="note">演示模式：未连接售票表格，此订单只存在本浏览器。Demo mode: not connected to the Sheet.</p>'}
-  <button class="btn" id="c3">完成 Done</button>`;$('#c3').onclick=close;M.classList.add('on')}
+  <button class="btn" id="c3">完成 Done</button>`
+  :`${steps(2)}<h2 id="mh">${o.status=='已取消'?'订单已取消 Booking cancelled':'订座成功，待付款 Seats reserved, payment due'}</h2>
+  <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 ${fmt(+o.total)} · 状态 ${esc(o.status)}${o.payMethod?' · '+esc(o.payMethod):''}${email?`<br>确认邮件已发至 Email sent to ${esc(email)}`:''}</p>
+  <ul class="list">${o.seats.map(id=>`<li><span>${seatRow(id)}</span></li>`).join('')}</ul>
+  ${o.status=='已取消'?'':`<div class="pay">${o.payMethod=='PayPal'?`请用 PayPal 付款至 <b>${esc(cfg.paypalAccount)}</b>，备注订单号 ${esc(o.orderNo)}。Send PayPal payment to ${esc(cfg.paypalAccount)} with your order number.<br>`:''}请等候售票组回复，或致电 <b>${esc(cfg.contact)}</b>。Please wait for the ticket team to contact you, or call ${esc(cfg.contact)}.<br>付款确认后门票生效。Tickets are valid once payment is confirmed.</div>`}
+  <button class="btn" id="c3">完成 Done</button>`;
+  $('#c3').onclick=close;M.classList.add('on')}
+let ppLoad=null;
+function loadPP(){if(window.paypal)return Promise.resolve();if(ppLoad)return ppLoad;
+  ppLoad=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(cfg.paypalClientId)+'&currency=USD&intent=capture&components=buttons';sc.onload=ok;sc.onerror=()=>{ppLoad=null;no()};document.head.appendChild(sc)});return ppLoad}
+function payStep(o){const until=Date.now()+(o.holdMin||30)*60000;
+  MC.innerHTML=`${steps(2)}<h2 id="mh">PayPal 付款 Pay with PayPal</h2>
+  <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 <b>${fmt(+o.total)}</b> · ${o.seats.length} 张 tickets</p>
+  <p class="hold" id="ppT"></p><div id="pp" style="min-height:150px"></div><p class="err" id="ppErr"></p>
+  <p class="note">付款成功后自动出票并发确认邮件。未在时限内付款，座位将自动释放，不会扣款。Tickets are issued as soon as payment succeeds. If you don't pay in time, the seats are released and nothing is charged. 需要帮助请致电 Help: ${esc(cfg.contact)}</p>
+  <button class="btn ghost" id="c3">稍后再说 Close</button>`;
+  $('#c3').onclick=close;M.classList.add('on');
+  const tm=setInterval(()=>{const el=$('#ppT');if(!el){clearInterval(tm);return}const left=Math.max(0,Math.round((until-Date.now())/1000));
+    el.textContent=left?`座位保留中 Seats held for ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'保留时间已到，座位已释放。Time is up; the seats were released.';if(!left){clearInterval(tm);$('#pp').innerHTML='';refresh()}},1000);
+  loadPP().then(()=>paypal.Buttons({style:{layout:'vertical',label:'pay'},
+    createOrder:async()=>{const r=await post({action:'ppCreate',orderNo:o.orderNo,email:buyer.email});if(!r.ok){$('#ppErr').textContent=r.error;throw new Error(r.error)}if(r.order){clearInterval(tm);tickets(r.order,buyer.email);throw new Error('paid')}return r.paypalOrder},
+    onApprove:async d=>{$('#ppErr').textContent='正在确认付款 Confirming payment…';const r=await post({action:'ppCapture',orderNo:o.orderNo,email:buyer.email,paypalOrder:d.orderID});
+      if(r.ok){clearInterval(tm);tickets(r.order,buyer.email);refresh()}else $('#ppErr').textContent=r.error},
+    onCancel:()=>{$('#ppErr').textContent='付款未完成，可再次点击 PayPal 按钮。Payment not finished; tap the PayPal button to try again.'},
+    onError:e=>{if(String(e&&e.message)!='paid')$('#ppErr').textContent='PayPal 出错，请重试或致电 '+cfg.contact+'。PayPal error, please try again.'}}).render('#pp'))
+  .catch(()=>{$('#ppErr').textContent='无法加载 PayPal，请检查网络后重试，或致电 '+cfg.contact+'。Could not load PayPal.'})}
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
-async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);
+async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);cfg={paypalClientId:r.paypalClientId||'',contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount};$('#ct').textContent=cfg.contact;
     const lost=sel.filter(id=>bought.has(id));if(lost.length){sel=sel.filter(id=>!bought.has(id));$('#aErr').textContent='这些座位刚被别人订走 Just taken: '+lost.join(', ')}
     $('#mode').textContent='座位状态实时更新 Live seat status · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
   catch(e){online=false;$('#mode').textContent='暂时无法连接售票系统，请稍后刷新。Can\'t reach the booking system right now; please refresh shortly.'}
