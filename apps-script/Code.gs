@@ -241,18 +241,13 @@ function mail_(o, cat) {
   const paid = o.status === ST.paid;
   const list = seatList_(o.seats).map(s => `<li>${esc_(cat[s] ? cat[s].label : s)} — $${cat[s] ? cat[s].p : ''}</li>`).join('');
   const link = CONFIG.PAGE_URL.split('?')[0] + '?order=' + encodeURIComponent(o.orderNo) + '&email=' + encodeURIComponent(o.email);
-  const ppMsg = '付款确认后，座位将为您保留。请凭电子邮件发给您的二维码，到剧院大厅取票。<br>Once your payment is confirmed, your seats are held for you. Please bring the QR code from your email to the theater lobby to pick up your tickets.';
-  let qr = null;
-  if (paid) { try { qr = UrlFetchApp.fetch('https://quickchart.io/qr?size=360&margin=2&text=' + encodeURIComponent('HF27|' + o.orderNo)).getBlob().setName('qr.png'); } catch (e) { console.warn('qr failed', e); } }
   const payText = paid
-    ? `<p style="color:#1f7a4f"><b>已通过 PayPal 付款，购票成功。Paid by PayPal: your tickets are confirmed.</b></p>
-${qr ? `<p><img src="cid:qr" width="200" height="200" alt="QR ${esc_(o.orderNo)}"><br>取票二维码 QR code · ${esc_(o.orderNo)}</p>` : `<p>取票订单号 Order for pickup: <b>${esc_(o.orderNo)}</b></p>`}
-<p>${ppMsg}</p><p><a href="${link}">查看电子票 View e-tickets</a></p>`
-    : o.payMethod === 'PayPal'
-      ? `<p>付款方式 Pay by: PayPal</p><p>请用 PayPal 付款至 <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>，并在备注中写订单号 ${esc_(o.orderNo)}。Send PayPal payment to ${esc_(CONFIG.PAYPAL_ACCOUNT)} with your order number in the note.</p><p>${ppMsg}</p>`
-      : `<p>付款方式 Pay by: ${esc_(o.payMethod)}</p>
-<p>请等候售票组回复，或致电 ${esc_(CONFIG.CONTACT)}。Please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.</p>`;
-  const mail = {
+    ? `<p style="color:#1f7a4f"><b>已通过 PayPal 付款，购票成功，座位已售出。Paid by PayPal: your tickets are confirmed.</b></p><p><a href="${link}">查看电子票 View e-tickets</a>（入场时出示 Show at the door）</p>`
+    : `<p><b>座位已为您预订，尚未付款。Your seats are reserved; payment is still due.</b><br>付款方式 Pay by: ${esc_(o.payMethod)}</p>
+<p>请等候售票组回复，或致电 ${esc_(CONFIG.CONTACT)}。Please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.</p>
+${o.payMethod === 'PayPal' ? `<p>PayPal 付款账号 PayPal account: <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>（请在备注中写订单号 ${esc_(o.orderNo)}）</p>` : ''}
+<p>付款确认后，电子票方可入场。Tickets are valid once payment is confirmed.</p>`;
+  MailApp.sendEmail({
     to: o.email, name: '2027华府春晚售票组',
     subject: paid ? `【2027华府春晚】购票成功 Tickets confirmed ${o.orderNo}` : `【2027华府春晚】订座确认（待付款）Seats reserved ${o.orderNo}`,
     htmlBody: `<div style="font-family:sans-serif;max-width:560px">
@@ -262,9 +257,7 @@ ${qr ? `<p><img src="cid:qr" width="200" height="200" alt="QR ${esc_(o.orderNo)}
 <ul>${list}</ul>
 <p>合计 Total: $${Number(o.total).toFixed(2)}${Number(o.discount) ? `（含团体八折 incl. group 20% off −$${Number(o.discount).toFixed(2)}）` : ''}</p>
 ${payText}</div>`,
-  };
-  if (qr) mail.inlineImages = { qr };
-  MailApp.sendEmail(mail);
+  });
 }
 
 /* ---------------- helpers ---------------- */
