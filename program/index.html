@@ -183,7 +183,7 @@ const linkify=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_b
 function copyText(t,msg){const fb=()=>modal('请手动复制 (Ctrl+C)',`<textarea class="input" style="min-height:50vh">${esc(t)}</textarea>`);try{navigator.clipboard.writeText(t).then(()=>toast(msg||'已复制'),fb)}catch(e){fb()}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 // Apps Script Web app 网址（部署后填入）
-const API='';
+const API='https://script.google.com/macros/s/AKfycbx8iF_IKp9F55xykx769ITnL3QR73KvG8wYv3Kg4bvu_JTCKo9N6I1dIsObxRrUzf1S/exec';
 async function call(fn,...args){
   try{
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});
