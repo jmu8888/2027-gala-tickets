@@ -197,7 +197,7 @@ function modal(t,html){$('#dlgT').textContent=t;$('#dlgB').innerHTML=html;dlg.sh
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 function go(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));render();window.scrollTo(0,0)}
 function renderWho(){
-  $('#who').innerHTML=S.key?`工作人员：${esc(S.by||'')} <button class="btn small" onclick="logout()">退出</button>`:`<button class="btn small" onclick="go('manage')">工作人员登录</button>`;
+  $('#who').innerHTML=S.key?`工作人员：${esc(S.by||'')} <button class="btn small" onclick="logout()">退出</button>`:`<button class="btn small" onclick="go('manage')">登录</button>`;
 }
 function logout(){ls('key',null);staff=null;renderWho();render()}
 async function login(ev){
