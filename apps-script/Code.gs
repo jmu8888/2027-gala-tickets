@@ -342,3 +342,22 @@ function setup() {
   console.log('Seats on sale: ' + Object.keys(catalog_()).length + ' · PayPal keys set: ' + paypalOn_());
   return ss;
 }
+
+/* ---------------- PayPal key check: pick checkPaypal in the editor and click Run, then read the log ---------------- */
+function checkPaypal() {
+  const id = prop_('PAYPAL_CLIENT_ID'), secret = prop_('PAYPAL_SECRET');
+  console.log('PAYPAL_CLIENT_ID: ' + (id ? id.slice(0, 6) + '…' + id.slice(-4) + ' (' + id.length + ' chars)' : 'MISSING'));
+  console.log('PAYPAL_SECRET: ' + (secret ? 'set (' + secret.length + ' chars)' : 'MISSING'));
+  console.log('CONFIG.PAYPAL_ENV: ' + CONFIG.PAYPAL_ENV);
+  if (!id || !secret) return;
+  [['live', 'https://api-m.paypal.com'], ['sandbox', 'https://api-m.sandbox.paypal.com']].forEach(([env, base]) => {
+    const res = UrlFetchApp.fetch(base + '/v1/oauth2/token', {
+      method: 'post', muteHttpExceptions: true, payload: { grant_type: 'client_credentials' },
+      headers: { Authorization: 'Basic ' + Utilities.base64Encode(id + ':' + secret) },
+    });
+    const ok = res.getResponseCode() === 200;
+    console.log(env.toUpperCase() + ': ' + (ok ? 'OK — the Client ID and Secret are valid ' + env + ' keys' : 'rejected (' + res.getResponseCode() + ')'));
+  });
+  const sdk = UrlFetchApp.fetch('https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(id), { muteHttpExceptions: true });
+  console.log('Web page PayPal button: ' + (sdk.getResponseCode() === 200 ? 'loads OK' : 'PayPal refused this Client ID (' + sdk.getResponseCode() + '): ' + sdk.getContentText().slice(0, 200)));
+}
