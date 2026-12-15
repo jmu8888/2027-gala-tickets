@@ -213,10 +213,12 @@ function render(){
   renderWho();
   const m=$('#main');
   if(view==='board')return m.innerHTML=boardHtml();
-  if(view==='submit')return renderSubmit();
-  if(!S.key)return m.innerHTML=loginHtml(view==='manage'?'演出管理':'宣传材料');
+  if(view==='submit'&&editCode)return renderSubmit();
+  if(!S.key)return m.innerHTML=loginHtml({manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
   if(!staff){m.innerHTML='<div class="empty">加载中…</div>';return loadStaff().then(render)}
   if(view==='manage')return m.innerHTML=manageHtml();
+  if(view==='submit')return m.innerHTML=`<div class="row"><h1>提交节目信息 · 节目单</h1><span class="spacer"></span><button class="btn small" onclick="editProg()">＋ 新增节目</button></div>
+  <p class="sub">点每行开头的“填写/修改”录入或补充该节目的中英文资料。${esc(NOTE)}</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
 }
 function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入工作人员口令。</p>
@@ -227,12 +229,12 @@ function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub
 function boardHtml(){
   if(!pub)return '<div class="empty">加载中…</div>';
   const ns=pub.notices, ps=pub.programs;
-  return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知与已公示节目。节目组请在“提交节目信息”页填写资料。</p>
+  return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知与已公示节目。</p>
   <div class="twocol"><section><h2>通知公告</h2>
   ${S.key?`<button class="btn small noprint" style="margin-bottom:10px" onclick="editNotice()">＋ 发布通知</button>`:''}
   ${ns.length?ns.map(n=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>
    <small>${esc(n.by)} · ${esc(n.at)}</small>${S.key?` <button class="btn small" onclick="editNotice('${n.id}')">编辑</button>`:''}</div>`).join(''):'<div class="empty">暂无通知</div>'}
-  <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">节目负责人（指导老师）请为每个节目填写一份。${esc(NOTE)}</p><button class="btn primary" onclick="go('submit')">去填写 →</button></div>
+  <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">各节目负责人（指导老师）请在节目单中填写或修改本节目资料（需要工作人员口令）。${esc(NOTE)}</p><button class="btn primary" onclick="go('submit')">打开节目单 →</button></div>
   </section><section><h2>节目公示 <span class="chip">${ps.length} 个节目</span></h2>
   ${ps.length?`<div class="grid">${ps.map((p,i)=>`<button class="card" onclick="showProg(${i})"><h3>${esc(p.titleZh||p.titleEn)}</h3>${p.titleZh&&p.titleEn?`<div class="en">${esc(p.titleEn)}</div>`:''}
    <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(/\s*\/\s*/)[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
@@ -298,7 +300,7 @@ async function submitForm(ev){
     <p><b>请保存您的专属修改链接</b>（以后可用它补充或修改资料，请勿外传）：<br>Save this private link to edit your submission later:</p>
     <p><input class="input" readonly value="${esc(r.editUrl)}" onclick="this.select()"></p>
     <div class="row"><button class="btn" onclick="copyText('${esc(r.editUrl)}')">复制链接</button>
-    <button class="btn" onclick="editCode=null;go('submit')">再提交一个节目</button><button class="btn" onclick="go('board')">返回布告栏</button></div></div>`;
+    <button class="btn" onclick="go('board')">返回布告栏</button></div></div>`;
     if(S.key)loadStaff();
   }catch(e){$('#sbtn').disabled=false}
 }
