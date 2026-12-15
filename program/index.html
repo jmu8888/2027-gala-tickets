@@ -226,9 +226,8 @@ function boardHtml(){
   return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知与已公示节目。</p>
   <div class="twocol"><section><h2>通知公告</h2>
   ${S.key?`<button class="btn small noprint" style="margin-bottom:10px" onclick="editNotice()">＋ 发布通知</button>`:''}
-  ${ns.length?ns.map(n=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>
+  ${ns.length?ns.map((n,i)=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>${i===0?`<p style="margin:10px 0"><button class="btn primary" onclick="go('submit')">打开节目单 →</button></p>`:''}
    <small>${esc(n.by)} · ${esc(n.at)}</small>${S.key?` <button class="btn small" onclick="editNotice('${n.id}')">编辑</button>`:''}</div>`).join(''):'<div class="empty">暂无通知</div>'}
-  <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">各节目负责人（指导老师）请在节目单中填写或修改本节目资料（需要密码）。</p><button class="btn primary" onclick="go('submit')">打开节目单 →</button></div>
   </section><section><h2>节目公示 <span class="chip">${ps.length} 个节目</span></h2>
   ${ps.length?`<div class="grid">${ps.map((p,i)=>`<button class="card" onclick="showProg(${i})"><h3>${esc(p.titleZh||p.titleEn)}</h3>${p.titleZh&&p.titleEn?`<div class="en">${esc(p.titleEn)}</div>`:''}
    <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(/\s*\/\s*/)[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
