@@ -92,7 +92,7 @@ td.t span{color:var(--muted);font-size:12px}
 /* promo */
 .promo{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
 .promo h3{margin:0;font:700 18px var(--f-display)}
-.pgrid{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:10px;border-top:1px solid var(--line)}
+.pgrid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;margin-top:10px;border-top:1px solid var(--line)}
 .pgrid>div{padding:8px 10px;border-bottom:1px solid var(--line);white-space:pre-wrap;font-size:13px;position:relative}
 .pgrid .k{color:var(--muted);font-size:12px}
 .pgrid .miss{color:var(--warn);font-style:italic}
@@ -135,28 +135,22 @@ const NOTE = '中英文均可填写。如果没有中文或英文，导演组将
 const TYPES = ['歌曲 / Song','舞蹈 / Dance','器乐 / Instrumental','戏曲 / Chinese Opera','语言类（小品、相声、朗诵）/ Comedy & Recitation','武术杂技 / Martial Arts & Acrobatics','综合 / Mixed','其它 / Other'];
 const FIELDS = [ // [key, 中文, English, type, required]
   ['sec','一、节目名称','Program Title'],
-  ['titleZh','节目名称（中文）','Program Title (Chinese)','text',1],
-  ['titleEn','节目名称（英文）','Program Title (English)','text'],
+  ['titleZh','节目名称','Program Title','text',1],
   ['type','节目类型','Program Type','type',1],
   ['sec','二、节目负责人（指导老师）','Program Lead (Instructor)'],
-  ['leadZh','负责人姓名（中文）','Lead Name (Chinese)','text',1],
-  ['leadEn','负责人姓名（英文）','Lead Name (English)','text'],
+  ['leadZh','负责人姓名','Lead Name','text',1],
   ['phone','联系电话','Phone','tel',1],
   ['email','联系邮箱','Email','email',1],
-  ['group','演出团体 / 单位名称（中英文）','Performing Group','text'],
+  ['group','演出团体 / 单位名称','Performing Group','text'],
   ['sec','三、演员名单','Cast'],
   ['castCount','演员人数','Number of Performers','number',1],
   ['cast','演员名单（每行一位）','Cast List (one per line)','area',1],
   ['sec','四、节目简介','Program Description'],
-  ['descZh','节目简介（中文）','Description (Chinese)','area'],
-  ['descEn','节目简介（英文）','Description (English)','area'],
+  ['descZh','节目简介','Description','area'],
   ['sec','五、宣传要点','Promotion Highlights'],
-  ['instrZh','指导老师介绍（中文）','Instructor Bio (Chinese)','area'],
-  ['instrEn','指导老师介绍（英文）','Instructor Bio (English)','area'],
-  ['leadsZh','主要演员介绍（中文）','Lead Performers (Chinese)','area'],
-  ['leadsEn','主要演员介绍（英文）','Lead Performers (English)','area'],
-  ['groupZh','演出团体介绍（中文）','Group Introduction (Chinese)','area'],
-  ['groupEn','演出团体介绍（英文）','Group Introduction (English)','area'],
+  ['instrZh','指导老师介绍','Instructor Bio','area'],
+  ['leadsZh','主要演员介绍','Lead Performers','area'],
+  ['groupZh','演出团体介绍','Group Introduction','area'],
   ['sec','六、其它','Other'],
   ['otherPromo','其它希望帮助宣传的内容','Anything else to promote','area'],
   ['media','照片 / 视频分享链接','Photo & Video Links','area'],
@@ -166,7 +160,7 @@ const HINT = {cast:'例 / e.g.：张小明 Xiaoming Zhang',
   instrZh:'学习经历、专业背景、获奖与代表作品',leadsZh:'可介绍 1–3 位主要演员，每位一段',groupZh:'成立时间、规模、宗旨、过往演出与荣誉',
   otherPromo:'团体近期活动、招生信息、网站及社交媒体账号等',media:'剧照、演员照片、宣传视频的 Google Drive / Dropbox 链接（请设为“知道链接的人可查看”）',
   group:'个人节目可填“个人” / "Individual"'};
-const PAIRS = [['节目名称','titleZh','titleEn'],['节目简介','descZh','descEn'],['指导老师介绍','instrZh','instrEn'],['主要演员介绍','leadsZh','leadsEn'],['演出团体介绍','groupZh','groupEn']];
+const PAIRS = [['节目名称','titleZh'],['节目简介','descZh'],['指导老师介绍','instrZh'],['主要演员介绍','leadsZh'],['演出团体介绍','groupZh']];
 const MAN = { // team → columns [key,label,kind]
   '导演组':[['order','顺序','num'],['duration','时长(分)','text'],['status','状态','status'],['published','公示','bool'],['directorNote','导演组备注','area']],
   '节目组':[['leadZh','负责人','text'],['phone','电话','text'],['email','邮箱','text'],['castCount','人数','text'],['_miss','资料缺项','miss'],['status','状态','status']],
@@ -309,7 +303,7 @@ async function submitForm(ev){
 function missing(p){
   const m=[];if(!p.titleZh&&!p.titleEn)m.push('名称');if(!p.cast)m.push('演员名单');if(!p.descZh&&!p.descEn)m.push('简介');
   if(!p.instrZh&&!p.instrEn)m.push('老师介绍');if(!p.groupZh&&!p.groupEn)m.push('团体介绍');
-  const tr=PAIRS.filter(([,z,e])=>(p[z]&&!p[e])||(!p[z]&&p[e])).length;if(tr)m.push(tr+'项待翻译');return m;
+  return m;
 }
 function manageHtml(){
   const tabs=['总览','节目单'].concat(staff.teams);
@@ -396,7 +390,6 @@ async function saveRow(ev,kind,id){ev.preventDefault();const o={id};[...ev.targe
 function editProg(id){
   const p=id?staff.programs.find(x=>x.id===id):{status:'已提交'};
   modal(id?(p.titleZh||p.titleEn):'新增节目',`
-  <p class="banner">导演组可在此补充翻译：只填了中文的，请补英文栏；只填了英文的，请补中文栏。</p>
   <form onsubmit="saveProg(event,'${id||''}')">${formFields(p)}<div class="row"><button class="btn primary">保存</button></div></form>`);
   dlg.querySelectorAll('[required]').forEach(e=>e.required=false);
 }
@@ -409,25 +402,23 @@ function promoHtml(){
   let ps=staff.programs;
   if(promoFilter==='sel')ps=ps.filter(p=>p.status==='已入选');
   if(promoFilter==='pub')ps=ps.filter(p=>p.published==='TRUE');
-  if(promoFilter==='tr')ps=ps.filter(p=>missing(p).some(m=>m.includes('翻译')));
-  const nTr=staff.programs.filter(p=>missing(p).some(m=>m.includes('翻译'))).length;
-  const val=(p,k)=>p[k]?`${linkify(p[k])}<button class="btn small cp" onclick="cp('${p.id}','${k}')">复制</button>`:`<span class="miss">${k.endsWith('En')?'待翻译 / to translate':'待补充 / missing'}</span>`;
+  const val=(p,k)=>p[k]?`${linkify(p[k])}<button class="btn small cp" onclick="cp('${p.id}','${k}')">复制</button>`:`<span class="miss">待补充</span>`;
   return `<div class="row noprint"><h1>宣传材料汇总 · Promotion Kit</h1><span class="spacer"></span>
-  <select class="input" style="width:auto" onchange="promoFilter=this.value;render()">${[['all','全部节目'],['sel','已入选'],['pub','已公示'],['tr','待翻译 ('+nTr+')']].map(([v,l])=>`<option value="${v}" ${v===promoFilter?'selected':''}>${l}</option>`).join('')}</select>
+  <select class="input" style="width:auto" onchange="promoFilter=this.value;render()">${[['all','全部节目'],['sel','已入选'],['pub','已公示']].map(([v,l])=>`<option value="${v}" ${v===promoFilter?'selected':''}>${l}</option>`).join('')}</select>
   <button class="btn" onclick="copyAll()">复制全部文字</button><button class="btn" onclick="exportPromo()">导出到表格</button><button class="btn" onclick="print()">打印 / 存 PDF</button></div>
-  <p class="sub noprint">按节目顺序列出中英文宣传资料，可直接复制用于海报、社交媒体、新闻稿、节目册和主持串词。橙色斜体表示待补充或待翻译；点“编辑”可补齐。</p>
+  <p class="sub noprint">按节目顺序列出宣传资料，可直接复制用于海报、社交媒体、新闻稿、节目册和主持串词。橙色斜体表示待补充；点“编辑”可补齐。</p>
   ${ps.map((p,i)=>`<div class="promo"><div class="row"><span class="chip red">${esc(p.order||i+1)}</span><h3>${esc(p.titleZh||'')} ${p.titleEn?`<span class="en" style="font-weight:400;color:var(--muted)">${esc(p.titleEn)}</span>`:''}</h3><span class="spacer"></span>
   <span class="chip">${esc(p.status)}</span><button class="btn small noprint" onclick="editProg('${p.id}')">编辑</button></div>
   <div class="meta" style="margin-top:6px"><span>${esc(p.type)}</span><span>· ${esc(p.group)}</span><span>· 指导老师 ${esc(p.leadZh)} ${esc(p.leadEn)}</span><span>· ${esc(p.castCount)} 人</span></div>
-  <div class="pgrid"><div class="k"></div><div class="k">中文</div><div class="k">English</div>
-  ${PAIRS.map(([l,z,e])=>`<div class="k">${l}</div><div>${val(p,z)}</div><div>${val(p,e)}</div>`).join('')}
-  <div class="k">演员名单</div><div style="grid-column:span 2">${val(p,'cast')}</div>
-  <div class="k">其它宣传内容</div><div style="grid-column:span 2">${p.otherPromo?val(p,'otherPromo'):'—'}</div>
-  <div class="k">照片 / 视频</div><div style="grid-column:span 2">${p.media?val(p,'media'):'—'}</div></div></div>`).join('')||'<div class="empty">没有符合条件的节目</div>'}`;
+  <div class="pgrid">
+  ${PAIRS.map(([l,z])=>`<div class="k">${l}</div><div>${val(p,z)}</div>`).join('')}
+  <div class="k">演员名单</div><div>${val(p,'cast')}</div>
+  <div class="k">其它宣传内容</div><div>${p.otherPromo?val(p,'otherPromo'):'—'}</div>
+  <div class="k">照片 / 视频</div><div>${p.media?val(p,'media'):'—'}</div></div></div>`).join('')||'<div class="empty">没有符合条件的节目</div>'}`;
 }
 function cp(id,k){const p=staff.programs.find(x=>x.id===id);copyText(p[k]||'')}
 function copyAll(){
-  const ps=staff.programs.filter(p=>promoFilter==='all'||(promoFilter==='sel'&&p.status==='已入选')||(promoFilter==='pub'&&p.published==='TRUE')||(promoFilter==='tr'&&missing(p).some(m=>m.includes('翻译'))));
+  const ps=staff.programs.filter(p=>promoFilter==='all'||(promoFilter==='sel'&&p.status==='已入选')||(promoFilter==='pub'&&p.published==='TRUE'));
   const t=ps.map((p,i)=>[`${p.order||i+1}. ${p.titleZh} ${p.titleEn}`.trim(),`${p.type}｜${p.group}｜指导老师 Instructor: ${p.leadZh} ${p.leadEn}`,
     p.descZh,p.descEn,p.instrZh&&'【指导老师】'+p.instrZh,p.instrEn&&'[Instructor] '+p.instrEn,p.leadsZh&&'【主要演员】'+p.leadsZh,p.leadsEn&&'[Lead Performers] '+p.leadsEn,
     p.groupZh&&'【演出团体】'+p.groupZh,p.groupEn&&'[Group] '+p.groupEn,p.cast&&'【演员】'+p.cast.replace(/\n/g,'、'),p.otherPromo&&'【其它】'+p.otherPromo].filter(Boolean).join('\n')).join('\n\n————————\n\n');
