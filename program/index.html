@@ -223,7 +223,7 @@ function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub
 function boardHtml(){
   if(!pub)return '<div class="empty">加载中…</div>';
   const ns=pub.notices, ps=pub.programs;
-  return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知。</p>
+  return `<h1>布告栏 · Bulletin Board</h1>
   <section style="max-width:760px"><h2>通知公告</h2>
   ${S.key?`<button class="btn small noprint" style="margin-bottom:10px" onclick="editNotice()">＋ 发布通知</button>`:''}
   ${ns.length?ns.map((n,i)=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>${i===0?`<p style="margin:10px 0"><button class="btn primary" onclick="go('submit')">打开节目单 →</button></p>`:''}
