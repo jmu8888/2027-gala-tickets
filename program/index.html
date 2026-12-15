@@ -319,8 +319,8 @@ function overviewHtml(){
   const ps=staff.programs,by=s=>ps.filter(p=>p.status===s).length;
   const tasks=staff.tasks,open=tasks.filter(t=>t.status!=='完成');
   const today=new Date().toISOString().slice(0,10);
-  return `<div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th></th><th>#</th><th>节目</th><th>状态</th><th>缺项</th></tr>
-  ${ps.map(p=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td><span class="chip ${p.status==='已入选'?'ok':p.status==='未入选'?'':'gold'}">${esc(p.status)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">暂无节目</td></tr>'}
+  return `<div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th></th><th>#</th><th>节目</th><th>缺项</th></tr>
+  ${ps.map(p=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">暂无节目</td></tr>'}
   </table></div></div>`;
 }
 function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
