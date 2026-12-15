@@ -330,8 +330,8 @@ function overviewHtml(){
   <div class="tile"><small>资料不全</small><div class="v" style="color:var(--warn)">${ps.filter(p=>missing(p).length).length}</div></div>
   <div class="tile"><small>未完成任务</small><div class="v">${open.length}</div></div></div>
   <div class="twocol"><div class="panel"><h2>各组未完成任务</h2>${staff.teams.map(t=>{const ts=open.filter(x=>x.team===t);return `<p><b>${t}</b> <span class="chip">${ts.length}</span><br>${ts.slice(0,5).map(x=>`<span class="${x.due&&x.due<today?'chip warn':''}">· ${esc(x.title)} ${x.owner?'（'+esc(x.owner)+'）':''} ${esc(x.due)}</span>`).join('<br>')||'<small class="sub">无</small>'}</p>`}).join('')}</div>
-  <div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th>#</th><th>节目</th><th>状态</th><th>缺项</th><th></th></tr>
-  ${ps.map(p=>`<tr><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td><span class="chip ${p.status==='已入选'?'ok':p.status==='未入选'?'':'gold'}">${esc(p.status)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td><td><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">暂无节目</td></tr>'}
+  <div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th></th><th>#</th><th>节目</th><th>状态</th><th>缺项</th></tr>
+  ${ps.map(p=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td><span class="chip ${p.status==='已入选'?'ok':p.status==='未入选'?'':'gold'}">${esc(p.status)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">暂无节目</td></tr>'}
   </table></div></div></div>`;
 }
 function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
@@ -340,10 +340,10 @@ function rundownHtml(){
   return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins} 分钟</span>`:''}<span class="spacer"></span>
   <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <p class="sub noprint">不含“未入选”的节目。调整顺序、时长、状态请到“导演组”页。</p>
-  <div class="tw"><table><tr><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th><th class="noprint"></th></tr>
-  ${ps.map((p,i)=>`<tr><td><b>${i+1}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
+  <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th></tr>
+  ${ps.map((p,i)=>`<tr><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${i+1}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
   <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
-  <td>${esc(p.duration)}</td><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">暂无节目</td></tr>'}
+  <td>${esc(p.duration)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">暂无节目</td></tr>'}
   </table></div>`;
 }
 function copyRundown(){
@@ -367,9 +367,9 @@ async function saveCell(id,k,el){
 function teamHtml(t){
   const cols=MAN[t],ps=staff.programs;
   const tasks=staff.tasks.filter(x=>x.team===t),mem=staff.members.filter(x=>x.team===t);
-  return `<div class="tw" style="margin-bottom:18px"><table><tr><th>${t==='导演组'?'':'#'}</th><th>节目</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>
-  ${ps.map((p,i)=>`<tr><td>${t==='导演组'?`<button class="btn small" onclick="move(${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn small" onclick="move(${i},1)" ${i<ps.length-1?'':'disabled'}>↓</button>`:esc(p.order||'')}</td>
-  <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.type.split(/\s*\/\s*/)[0])} · ${esc(p.group)}</span></td>${cols.map(c=>`<td>${cell(p,c)}</td>`).join('')}<td><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||`<tr><td colspan="${cols.length+3}" class="empty">暂无节目</td></tr>`}
+  return `<div class="tw" style="margin-bottom:18px"><table><tr><th></th><th>${t==='导演组'?'':'#'}</th><th>节目</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>
+  ${ps.map((p,i)=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${t==='导演组'?`<button class="btn small" onclick="move(${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn small" onclick="move(${i},1)" ${i<ps.length-1?'':'disabled'}>↓</button>`:esc(p.order||'')}</td>
+  <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.type.split(/\s*\/\s*/)[0])} · ${esc(p.group)}</span></td>${cols.map(c=>`<td>${cell(p,c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+3}" class="empty">暂无节目</td></tr>`}
   </table></div>
   <div class="twocol"><div class="panel"><div class="row"><h2 style="margin:0">${t}成员</h2><span class="spacer"></span><button class="btn small" onclick="editRow('members',null,'${t}')">＋ 成员</button></div>
   <table style="margin-top:8px"><tr><th>姓名</th><th>分工</th><th>联系方式</th><th></th></tr>${mem.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.role)}</td><td>${esc(x.contact)}</td><td><button class="btn small" onclick="editRow('members','${x.id}')">编辑</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">暂无</td></tr>'}</table></div>
