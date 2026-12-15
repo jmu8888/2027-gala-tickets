@@ -32,7 +32,7 @@ main{max-width:1200px;margin:0 auto;padding:22px 20px 80px}
 h1{font:900 26px/1.3 var(--f-display);margin:0 0 4px}
 h2{font:700 18px/1.3 var(--f-display);margin:0 0 12px}
 .sub{color:var(--muted);margin:0 0 18px}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;white-space:nowrap}
 .btn:hover{background:var(--sunk)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .btn.small{padding:2px 9px;font-size:12px}
@@ -235,7 +235,7 @@ function boardHtml(){
   <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">节目负责人（指导老师）请为每个节目填写一份。${esc(NOTE)}</p><button class="btn primary" onclick="go('submit')">去填写 →</button></div>
   </section><section><h2>节目公示 <span class="chip">${ps.length} 个节目</span></h2>
   ${ps.length?`<div class="grid">${ps.map((p,i)=>`<button class="card" onclick="showProg(${i})"><h3>${esc(p.titleZh||p.titleEn)}</h3>${p.titleZh&&p.titleEn?`<div class="en">${esc(p.titleEn)}</div>`:''}
-   <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(' / ')[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
+   <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(/\s*\/\s*/)[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
    <div class="clip">${esc(p.descZh||p.descEn)}</div></button>`).join('')}</div>`:'<div class="empty">节目审核后将在此公示</div>'}
   </section></div>`;
 }
@@ -342,7 +342,7 @@ function rundownHtml(){
   <p class="sub noprint">不含“未入选”的节目。调整顺序、时长、状态请到“导演组”页。</p>
   <div class="tw"><table><tr><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th><th>状态</th><th class="noprint"></th></tr>
   ${ps.map((p,i)=>`<tr><td><b>${i+1}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
-  <td>${esc((p.type||'').split(' / ')[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
+  <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
   <td>${esc(p.duration)}</td><td><span class="chip ${p.status==='已入选'?'ok':'gold'}">${esc(p.status)}</span></td><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">暂无节目</td></tr>'}
   </table></div>`;
 }
@@ -369,7 +369,7 @@ function teamHtml(t){
   const tasks=staff.tasks.filter(x=>x.team===t),mem=staff.members.filter(x=>x.team===t);
   return `<div class="tw" style="margin-bottom:18px"><table><tr><th>${t==='导演组'?'':'#'}</th><th>节目</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>
   ${ps.map((p,i)=>`<tr><td>${t==='导演组'?`<button class="btn small" onclick="move(${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn small" onclick="move(${i},1)" ${i<ps.length-1?'':'disabled'}>↓</button>`:esc(p.order||'')}</td>
-  <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.type.split(' / ')[0])} · ${esc(p.group)}</span></td>${cols.map(c=>`<td>${cell(p,c)}</td>`).join('')}<td><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||`<tr><td colspan="${cols.length+3}" class="empty">暂无节目</td></tr>`}
+  <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.type.split(/\s*\/\s*/)[0])} · ${esc(p.group)}</span></td>${cols.map(c=>`<td>${cell(p,c)}</td>`).join('')}<td><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||`<tr><td colspan="${cols.length+3}" class="empty">暂无节目</td></tr>`}
   </table></div>
   <div class="twocol"><div class="panel"><div class="row"><h2 style="margin:0">${t}成员</h2><span class="spacer"></span><button class="btn small" onclick="editRow('members',null,'${t}')">＋ 成员</button></div>
   <table style="margin-top:8px"><tr><th>姓名</th><th>分工</th><th>联系方式</th><th></th></tr>${mem.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.role)}</td><td>${esc(x.contact)}</td><td><button class="btn small" onclick="editRow('members','${x.id}')">编辑</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">暂无</td></tr>'}</table></div>
