@@ -110,7 +110,7 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .empty{color:var(--muted);padding:20px;text-align:center}
 .lock{max-width:420px;margin:40px auto;text-align:center}
 @media (max-width:760px){.twocol,.frow{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr}.pgrid .k{border-bottom:0;padding-bottom:0}.who{margin-left:0}}
-@media print{header,.noprint,.cp{display:none!important}body{background:#fff}.promo{break-inside:avoid;border-color:#ccc}}
+@media print{header,.noprint,.cp,.tabs,main>.row .btn,main>.sub{display:none!important}body{background:#fff}.promo{break-inside:avoid;border-color:#ccc}}
 </style>
 </head>
 <body>
@@ -310,13 +310,13 @@ function missing(p){
   const tr=PAIRS.filter(([,z,e])=>(p[z]&&!p[e])||(!p[z]&&p[e])).length;if(tr)m.push(tr+'项待翻译');return m;
 }
 function manageHtml(){
-  const tabs=['总览'].concat(staff.teams);
+  const tabs=['总览','节目单'].concat(staff.teams);
   return `<div class="row"><h1>演出管理 · Production</h1><span class="spacer"></span>
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="importForm()">导入 Google 表单回复</button>
   <button class="btn small" onclick="editProg()">＋ 新增节目</button><a class="btn small" href="${esc(staff.sheetUrl)}" target="_blank">打开数据表</a></div>
   <p class="sub">导演组 · 节目组 · 技术组 · 后勤组。表格里直接修改，离开输入框即自动保存。</p>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${t===mTab}" onclick="mTab='${t}';render()">${t}</button>`).join('')}</div>
-  ${mTab==='总览'?overviewHtml():teamHtml(mTab)}`;
+  ${mTab==='总览'?overviewHtml():mTab==='节目单'?rundownHtml():teamHtml(mTab)}`;
 }
 async function refresh(){await Promise.all([loadStaff(),loadPub()]);render();toast('已刷新')}
 async function importForm(){const r=await call('staffImportForm',S.key);toast(`新导入 ${r.imported} 个，更新 ${r.updated||0} 个`);await loadStaff();render()}
@@ -333,6 +333,22 @@ function overviewHtml(){
   <div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th>#</th><th>节目</th><th>状态</th><th>缺项</th><th></th></tr>
   ${ps.map(p=>`<tr><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td><span class="chip ${p.status==='已入选'?'ok':p.status==='未入选'?'':'gold'}">${esc(p.status)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td><td><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">暂无节目</td></tr>'}
   </table></div></div></div>`;
+}
+function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
+function rundownHtml(){
+  const ps=rundownList(),mins=ps.reduce((a,p)=>a+(parseFloat(p.duration)||0),0);
+  return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins} 分钟</span>`:''}<span class="spacer"></span>
+  <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
+  <p class="sub noprint">不含“未入选”的节目。调整顺序、时长、状态请到“导演组”页。</p>
+  <div class="tw"><table><tr><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th><th>状态</th><th class="noprint"></th></tr>
+  ${ps.map((p,i)=>`<tr><td><b>${i+1}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
+  <td>${esc((p.type||'').split(' / ')[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
+  <td>${esc(p.duration)}</td><td><span class="chip ${p.status==='已入选'?'ok':'gold'}">${esc(p.status)}</span></td><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">详情</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">暂无节目</td></tr>'}
+  </table></div>`;
+}
+function copyRundown(){
+  const t='2027《华府春晚》节目单\n\n'+rundownList().map((p,i)=>`${i+1}. ${p.titleZh||p.titleEn}${p.cast||p.group?'：'+(p.cast||p.group).replace(/\n/g,'、'):''}${p.leadZh?'（'+p.leadZh+'）':''}`).join('\n');
+  copyText(t,'已复制节目单');
 }
 function cell(p,[k,lab,kind]){
   const v=esc(p[k]||''),on=`onchange="saveCell('${p.id}','${k}',this)"`;
