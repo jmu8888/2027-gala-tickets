@@ -319,15 +319,9 @@ function overviewHtml(){
   const ps=staff.programs,by=s=>ps.filter(p=>p.status===s).length;
   const tasks=staff.tasks,open=tasks.filter(t=>t.status!=='完成');
   const today=new Date().toISOString().slice(0,10);
-  return `<div class="tiles"><div class="tile"><small>节目总数</small><div class="v">${ps.length}</div></div>
-  ${staff.statuses.map(s=>`<div class="tile"><small>${s}</small><div class="v">${by(s)}</div></div>`).join('')}
-  <div class="tile"><small>已公示</small><div class="v">${ps.filter(p=>p.published==='TRUE').length}</div></div>
-  <div class="tile"><small>资料不全</small><div class="v" style="color:var(--warn)">${ps.filter(p=>missing(p).length).length}</div></div>
-  <div class="tile"><small>未完成任务</small><div class="v">${open.length}</div></div></div>
-  <div class="twocol"><div class="panel"><h2>各组未完成任务</h2>${staff.teams.map(t=>{const ts=open.filter(x=>x.team===t);return `<p><b>${t}</b> <span class="chip">${ts.length}</span><br>${ts.slice(0,5).map(x=>`<span class="${x.due&&x.due<today?'chip warn':''}">· ${esc(x.title)} ${x.owner?'（'+esc(x.owner)+'）':''} ${esc(x.due)}</span>`).join('<br>')||'<small class="sub">无</small>'}</p>`}).join('')}</div>
-  <div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th></th><th>#</th><th>节目</th><th>状态</th><th>缺项</th></tr>
+  return `<div class="panel"><h2>节目列表</h2><div class="tw"><table><tr><th></th><th>#</th><th>节目</th><th>状态</th><th>缺项</th></tr>
   ${ps.map(p=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.group)}</span></td><td><span class="chip ${p.status==='已入选'?'ok':p.status==='未入选'?'':'gold'}">${esc(p.status)}</span></td><td>${missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">暂无节目</td></tr>'}
-  </table></div></div></div>`;
+  </table></div></div>`;
 }
 function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
 function rundownHtml(){
