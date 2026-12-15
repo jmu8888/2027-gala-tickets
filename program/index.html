@@ -305,13 +305,13 @@ function missing(p){
   return m;
 }
 function manageHtml(){
-  const tabs=['总览','节目单'].concat(staff.teams);
+  const tabs=['总览','节目信息'].concat(staff.teams);
   return `<div class="row"><h1>演出管理 · Production</h1><span class="spacer"></span>
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="importForm()">导入 Google 表单回复</button>
   <button class="btn small" onclick="editProg()">＋ 新增节目</button><a class="btn small" href="${esc(staff.sheetUrl)}" target="_blank">打开数据表</a></div>
   <p class="sub">导演组 · 节目组 · 技术组 · 后勤组。表格里直接修改，离开输入框即自动保存。</p>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${t===mTab}" onclick="mTab='${t}';render()">${t}</button>`).join('')}</div>
-  ${mTab==='总览'?overviewHtml():mTab==='节目单'?rundownHtml():teamHtml(mTab)}`;
+  ${mTab==='总览'?overviewHtml():mTab==='节目信息'?rundownHtml():teamHtml(mTab)}`;
 }
 async function refresh(){await Promise.all([loadStaff(),loadPub()]);render();toast('已刷新')}
 async function importForm(){const r=await call('staffImportForm',S.key);toast(`新导入 ${r.imported} 个，更新 ${r.updated||0} 个`);await loadStaff();render()}
