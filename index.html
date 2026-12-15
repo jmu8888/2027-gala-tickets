@@ -107,7 +107,7 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
   <ul class="list" id="list"></ul>
   <div class="sum" id="sum"></div>
   <button class="btn" id="go" disabled>订票 Book seats</button>
-  <p class="note">每单最多 20 张。10 张及以上团体票享八折。Up to 20 seats per order; 10+ seats get 20% off. 可用 PayPal 在线付款，或选现金、支票、其它方式（请等候售票组回复，或致电 <span id="ct">余本智 202-271-2310</span>）。Pay online with PayPal, or choose cash, check or other and the ticket team will contact you.</p>
+  <p class="note">每单最多 20 张。10 张及以上团体票享八折。Up to 20 seats per order; 10+ seats get 20% off. 付款方式：现金、支票、PayPal、其它。PayPal 账号 <b id="acct">Ticket@cccaa.org</b>，付款通过后以电子邮件确认购票，座位标为售出。其它方式付款，请等候售票组回复，或请打电话联系：<span id="ct">余本智 202-271-2310</span>。Pay by cash, check, PayPal or other. PayPal payments are confirmed by email and the seats are marked sold; for other methods the ticket team will contact you.</p>
 </aside>
 </main>
 <div class="mbar"><span id="mTxt">未选座 No seats yet</span><button class="btn" id="mGo" disabled>订票</button></div>
@@ -219,7 +219,7 @@ $('#aGo').onclick=()=>{const v=$('#aP').value,q=+$('#aQ').value;let best=null;
 // checkout
 const M=$('#modal'),MC=$('#mc');let buyer={name:'',email:'',phone:'',payMethod:'',note:''};
 let cfg={paypalClientId:'',contact:'余本智 202-271-2310',paypalAccount:'Ticket@cccaa.org'};
-const METHODS=['PayPal','现金 Cash','支票 Check','其它 Other'];
+const METHODS=['现金 Cash','支票 Check','PayPal','其它 Other'];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const steps=n=>`<div class="steps">${['联系信息 Contact','确认 Review','付款 / 完成 Pay / Done'].map((t,i)=>i==n?`<b>${i+1}. ${t}</b>`:`<span>${i+1}. ${t}</span>`).join('<span>›</span>')}</div>`;
 function open(){if(!sel.length)return;step1();M.classList.add('on')}
@@ -239,10 +239,11 @@ function step1(){MC.innerHTML=`${steps(0)}<h2 id="mh">联系信息 Contact detai
     if(!buyer.payMethod){$('#fErr').textContent='请选择付款方式。Please choose how you will pay.';return}step2()};
   $('#fn').focus()}
 const ppLive=()=>buyer.payMethod=='PayPal'&&(!!cfg.paypalClientId||!API);
-function payNote(){if(ppLive())return`下一步用 PayPal 付款（可用 PayPal 账户或银行卡）。付款成功即出票，座位售出，并发确认邮件。座位为您保留 30 分钟。Next you pay with PayPal (account or card). Once paid, your tickets are issued and emailed. Seats are held for 30 minutes.`;
-  const call=`请等候售票组回复，或致电 ${esc(cfg.contact)}。Please wait for the ticket team to contact you, or call ${esc(cfg.contact)}.`;
-  if(buyer.payMethod=='PayPal')return`提交后座位为您保留。请用 PayPal 付款至 <b>${esc(cfg.paypalAccount)}</b>，并在备注中写订单号；售票组核对后确认。Your seats are reserved. Send PayPal payment to ${esc(cfg.paypalAccount)} with your order number in the note. ${call}`;
-  return`提交后座位为您保留，付款确认后门票生效。Your seats are reserved when you submit; tickets are valid once payment is confirmed.<br>${call}`}
+const PPMSG='PayPal 付款通过后，我们将以电子邮件确认购票，所购座位标为售出。Once your PayPal payment goes through, we email you a ticket confirmation and your seats are marked sold.';
+const ACCT=()=>`购票付款 PayPal 账号 PayPal account: <b>${esc(cfg.paypalAccount)}</b>`;
+const CALL=()=>`其它方式付款，请等候售票组回复，或请打电话联系：${esc(cfg.contact)}。For other payment methods, please wait for the ticket team to contact you, or call ${esc(cfg.contact)}.`;
+function payNote(){if(buyer.payMethod=='PayPal')return ACCT()+'<br>'+PPMSG+(ppLive()?'<br>座位保留 30 分钟，请在此时间内完成付款。Seats are held for 30 minutes while you pay.':`<br>付款时请在备注中写订单号。Put your order number in the PayPal note.`);
+  return CALL()}
 function step2(){const t=totals();
   MC.innerHTML=`${steps(1)}<h2 id="mh">确认订票 Review your booking</h2>
   <ul class="list">${sel.map(id=>{const s=seats.get(id);return`<li><i style="background:${PR[s.p]}"></i><span>${label(s)}</span><b class="num">${fmt(s.p)}</b></li>`}).join('')}</ul>
@@ -268,14 +269,14 @@ function tickets(o,email){const cat=id=>seats.get(id),paid=o.status=='已付款'
   const seatRow=id=>{const s=cat(id);return s?label(s)+' · '+fmt(s.p):esc(id)};
   MC.innerHTML=paid?`${steps(2)}<h2 id="mh">购票成功 Your tickets are confirmed</h2>
   <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 已付 Paid ${fmt(+o.total)}${email?`<br>确认邮件已发至 Confirmation sent to ${esc(email)}`:''}</p>
-  <p class="note">请保存此页或确认邮件，入场时出示电子票。Save this page or the email and show your e-tickets at the door.</p>
+  <p class="note">已通过 PayPal 付款，所购座位已标为售出，确认邮件已发出。Paid by PayPal: your seats are sold to you and a confirmation email has been sent.</p>
   <div class="tix">${o.seats.map(id=>{const s=cat(id);return`<div class="tk"><div><b>2027《华府春晚》</b><div>${seatRow(id)}</div>${s?`<div>Row ${s.row} Seat ${s.n} · ${s.lvl.split(' ')[1]}</div>`:''}<div>2027.2.7 周日 · 18:30 开演 · GMU Concert Hall</div><div style="opacity:.75">${esc(o.name)} · ${esc(o.orderNo)}</div></div>${qr('HF27|'+o.orderNo+'|'+id)}</div>`}).join('')}</div>
   ${API?'':'<p class="note">演示模式：未连接售票表格，此订单只存在本浏览器。Demo mode: not connected to the Sheet.</p>'}
   <button class="btn" id="c3">完成 Done</button>`
   :`${steps(2)}<h2 id="mh">${o.status=='已取消'?'订单已取消 Booking cancelled':'订座成功，待付款 Seats reserved, payment due'}</h2>
   <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 ${fmt(+o.total)} · 状态 ${esc(o.status)}${o.payMethod?' · '+esc(o.payMethod):''}${email?`<br>确认邮件已发至 Email sent to ${esc(email)}`:''}</p>
   <ul class="list">${o.seats.map(id=>`<li><span>${seatRow(id)}</span></li>`).join('')}</ul>
-  ${o.status=='已取消'?'':`<div class="pay">${o.payMethod=='PayPal'?`请用 PayPal 付款至 <b>${esc(cfg.paypalAccount)}</b>，备注订单号 ${esc(o.orderNo)}。Send PayPal payment to ${esc(cfg.paypalAccount)} with your order number.<br>`:''}请等候售票组回复，或致电 <b>${esc(cfg.contact)}</b>。Please wait for the ticket team to contact you, or call ${esc(cfg.contact)}.<br>付款确认后门票生效。Tickets are valid once payment is confirmed.</div>`}
+  ${o.status=='已取消'?'':`<div class="pay">${o.payMethod=='PayPal'?`${ACCT()}，付款时请在备注中写订单号 ${esc(o.orderNo)}。Put your order number in the PayPal note.<br>${PPMSG}`:CALL()}</div>`}
   <button class="btn" id="c3">完成 Done</button>`;
   $('#c3').onclick=close;M.classList.add('on')}
 let ppLoad=null;
@@ -285,7 +286,7 @@ function payStep(o){const until=Date.now()+(o.holdMin||30)*60000;
   MC.innerHTML=`${steps(2)}<h2 id="mh">PayPal 付款 Pay with PayPal</h2>
   <p style="margin:0">订单号 Order <b>${esc(o.orderNo)}</b> · 应付 <b>${fmt(+o.total)}</b> · ${o.seats.length} 张 tickets</p>
   <p class="hold" id="ppT"></p><div id="pp" style="min-height:150px"></div><p class="err" id="ppErr"></p>
-  <p class="note">付款成功后自动出票并发确认邮件。未在时限内付款，座位将自动释放，不会扣款。Tickets are issued as soon as payment succeeds. If you don't pay in time, the seats are released and nothing is charged. 需要帮助请致电 Help: ${esc(cfg.contact)}</p>
+  <p class="note">${ACCT()}<br>${PPMSG} 未在 30 分钟内付款，座位将自动释放，不会扣款。If you don't pay within 30 minutes, the seats are released and nothing is charged.<br>${CALL()}</p>
   <button class="btn ghost" id="c3">稍后再说 Close</button>`;
   $('#c3').onclick=close;M.classList.add('on');
   const tm=setInterval(()=>{const el=$('#ppT');if(!el){clearInterval(tm);return}const left=Math.max(0,Math.round((until-Date.now())/1000));
@@ -298,7 +299,7 @@ function payStep(o){const until=Date.now()+(o.holdMin||30)*60000;
     onError:e=>{if(String(e&&e.message)!='paid')$('#ppErr').textContent='PayPal 出错，请重试或致电 '+cfg.contact+'。PayPal error, please try again.'}}).render('#pp'))
   .catch(()=>{$('#ppErr').textContent='无法加载 PayPal，请检查网络后重试，或致电 '+cfg.contact+'。Could not load PayPal.'})}
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
-async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);cfg={paypalClientId:String(r.paypalClientId||'').trim(),contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount};$('#ct').textContent=cfg.contact;
+async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);cfg={paypalClientId:String(r.paypalClientId||'').trim(),contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount};$('#ct').textContent=cfg.contact;$('#acct').textContent=cfg.paypalAccount;
     const lost=sel.filter(id=>bought.has(id));if(lost.length){sel=sel.filter(id=>!bought.has(id));$('#aErr').textContent='这些座位刚被别人订走 Just taken: '+lost.join(', ')}
     $('#mode').textContent='座位状态实时更新 Live seat status · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
   catch(e){online=false;$('#mode').textContent='暂时无法连接售票系统，请稍后刷新。Can\'t reach the booking system right now; please refresh shortly.'}

@@ -241,12 +241,13 @@ function mail_(o, cat) {
   const paid = o.status === ST.paid;
   const list = seatList_(o.seats).map(s => `<li>${esc_(cat[s] ? cat[s].label : s)} — $${cat[s] ? cat[s].p : ''}</li>`).join('');
   const link = CONFIG.PAGE_URL.split('?')[0] + '?order=' + encodeURIComponent(o.orderNo) + '&email=' + encodeURIComponent(o.email);
+  const acct = `购票付款 PayPal 账号 PayPal account: <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>`;
+  const call = `其它方式付款，请等候售票组回复，或请打电话联系：${esc_(CONFIG.CONTACT)}。For other payment methods, please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.`;
   const payText = paid
-    ? `<p style="color:#1f7a4f"><b>已通过 PayPal 付款，购票成功，座位已售出。Paid by PayPal: your tickets are confirmed.</b></p><p><a href="${link}">查看电子票 View e-tickets</a>（入场时出示 Show at the door）</p>`
-    : `<p><b>座位已为您预订，尚未付款。Your seats are reserved; payment is still due.</b><br>付款方式 Pay by: ${esc_(o.payMethod)}</p>
-<p>请等候售票组回复，或致电 ${esc_(CONFIG.CONTACT)}。Please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.</p>
-${o.payMethod === 'PayPal' ? `<p>PayPal 付款账号 PayPal account: <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>（请在备注中写订单号 ${esc_(o.orderNo)}）</p>` : ''}
-<p>付款确认后，电子票方可入场。Tickets are valid once payment is confirmed.</p>`;
+    ? `<p style="color:#1f7a4f"><b>PayPal 付款已通过，购票成功，所购座位已标为售出。Your PayPal payment went through: your tickets are confirmed and your seats are sold to you.</b></p><p><a href="${link}">查看电子票 View e-tickets</a></p>`
+    : o.payMethod === 'PayPal'
+      ? `<p>付款方式 Pay by: PayPal</p><p>${acct}，付款时请在备注中写订单号 ${esc_(o.orderNo)}。Put your order number in the PayPal note.</p><p>PayPal 付款通过后，我们将以电子邮件确认购票，所购座位标为售出。Once your PayPal payment goes through, we email you a ticket confirmation and your seats are marked sold.</p>`
+      : `<p>付款方式 Pay by: ${esc_(o.payMethod)}</p><p>${call}</p>`;
   MailApp.sendEmail({
     to: o.email, name: '2027华府春晚售票组',
     subject: paid ? `【2027华府春晚】购票成功 Tickets confirmed ${o.orderNo}` : `【2027华府春晚】订座确认（待付款）Seats reserved ${o.orderNo}`,
