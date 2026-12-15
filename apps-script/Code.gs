@@ -271,7 +271,7 @@ ${payText}</div>`,
 
 function public_(o) { return { orderNo: o.orderNo, status: o.status, name: o.name, payMethod: o.payMethod, seats: seatList_(o.seats), subtotal: +o.subtotal, discount: +o.discount, total: +o.total, holdMin: CONFIG.PAYPAL_HOLD_MIN }; }
 function seatList_(s) { return String(s || '').toUpperCase().split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean); }
-function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
 
 function find_(orderNo, email) {
   const sh = sheet_('orders'), v = sh.getDataRange().getValues();
