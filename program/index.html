@@ -212,7 +212,7 @@ function render(){
   if(!staff){m.innerHTML='<div class="empty">加载中…</div>';return loadStaff().then(render)}
   if(view==='manage')return m.innerHTML=manageHtml();
   if(view==='submit')return m.innerHTML=`<div class="row"><h1>提交节目信息 · 节目单</h1><span class="spacer"></span><button class="btn small" onclick="editProg()">＋ 新增节目</button></div>
-  <p class="sub">点每行开头的“填写/修改”录入或补充该节目的中英文资料。${esc(NOTE)}</p>${rundownHtml()}`;
+  <p class="sub">点每行开头的“填写/修改”录入或补充该节目的资料。</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
 }
 function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入密码。</p>
@@ -228,7 +228,7 @@ function boardHtml(){
   ${S.key?`<button class="btn small noprint" style="margin-bottom:10px" onclick="editNotice()">＋ 发布通知</button>`:''}
   ${ns.length?ns.map(n=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>
    <small>${esc(n.by)} · ${esc(n.at)}</small>${S.key?` <button class="btn small" onclick="editNotice('${n.id}')">编辑</button>`:''}</div>`).join(''):'<div class="empty">暂无通知</div>'}
-  <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">各节目负责人（指导老师）请在节目单中填写或修改本节目资料（需要密码）。${esc(NOTE)}</p><button class="btn primary" onclick="go('submit')">打开节目单 →</button></div>
+  <div class="panel" style="margin-top:16px"><b>提交节目信息</b><p class="sub" style="margin:4px 0 10px">各节目负责人（指导老师）请在节目单中填写或修改本节目资料（需要密码）。</p><button class="btn primary" onclick="go('submit')">打开节目单 →</button></div>
   </section><section><h2>节目公示 <span class="chip">${ps.length} 个节目</span></h2>
   ${ps.length?`<div class="grid">${ps.map((p,i)=>`<button class="card" onclick="showProg(${i})"><h3>${esc(p.titleZh||p.titleEn)}</h3>${p.titleZh&&p.titleEn?`<div class="en">${esc(p.titleEn)}</div>`:''}
    <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(/\s*\/\s*/)[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
@@ -261,7 +261,7 @@ async function delItem(kind,id){if(!confirm('确定删除？'))return;await call
 function formFields(v){
   let h='',open=false;
   for(const [k,zh,en,t,req] of FIELDS){
-    if(k==='sec'){if(open)h+='</fieldset>';h+=`<fieldset><legend>${zh} / ${en}</legend><p class="fhelp">${esc(NOTE)}</p>`;open=true;continue}
+    if(k==='sec'){if(open)h+='</fieldset>';h+=`<fieldset><legend>${zh} / ${en}</legend>`;open=true;continue}
     const val=esc(v[k]||''),lab=`<label for="f_${k}">${zh} / ${en}${req?' <i>*</i>':''}</label>`,hint=HINT[k]?`<small>${esc(HINT[k])}</small>`:'';
     let inp;
     if(t==='area')inp=`<textarea class="input" id="f_${k}" name="${k}" ${req?'required':''}>${val}</textarea>`;
@@ -276,7 +276,6 @@ async function renderSubmit(){
   if(editCode){m.innerHTML='<div class="empty">加载您的节目资料…</div>';try{v=await call('getMine',editCode)}catch(e){editCode=null}}
   m.innerHTML=`<h1>${editCode?'修改节目信息':'提交节目信息'} · Program Information</h1>
   <p class="sub">请每个节目由负责人（指导老师）填写一份，资料将用于节目单、主持串词和宣传。Please submit one form per program.</p>
-  <div class="banner">⚠️ ${esc(NOTE)}</div>
   ${editCode&&v.status?`<p>当前状态：<span class="chip red">${esc(v.status)}</span></p>`:''}
   <form id="sf" onsubmit="submitForm(event)" style="max-width:820px">${formFields(v)}
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
