@@ -162,7 +162,7 @@ const HINT = {cast:'例 / e.g.：张小明 Xiaoming Zhang',
   group:'个人节目可填“个人” / "Individual"'};
 const PAIRS = [['节目名称','titleZh'],['节目简介','descZh'],['指导老师介绍','instrZh'],['主要演员介绍','leadsZh'],['演出团体介绍','groupZh']];
 const MAN = { // team → columns [key,label,kind]
-  '导演组':[['order','顺序','num'],['duration','时长(分)','text'],['published','公示','bool'],['directorNote','导演组备注','area']],
+  '导演组':[['order','顺序','num'],['duration','时长(分)','text'],['directorNote','导演组备注','area']],
   '节目组':[['leadZh','负责人','text'],['phone','电话','text'],['email','邮箱','text'],['castCount','人数','text'],['_miss','资料缺项','miss']],
   '技术组':[['audio','音频/伴奏','area'],['mics','话筒','text'],['lighting','灯光','area'],['video','视频/LED','area'],['props','道具/布景','area'],['techNote','技术备注','area']],
   '后勤组':[['arrival','到场时间','text'],['dressing','化妆/候场间','text'],['meals','餐饮人数','text'],['logisticsNote','后勤备注','area']],
@@ -223,16 +223,12 @@ function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub
 function boardHtml(){
   if(!pub)return '<div class="empty">加载中…</div>';
   const ns=pub.notices, ps=pub.programs;
-  return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知与已公示节目。</p>
-  <div class="twocol"><section><h2>通知公告</h2>
+  return `<h1>布告栏 · Bulletin Board</h1><p class="sub">最新通知。</p>
+  <section style="max-width:760px"><h2>通知公告</h2>
   ${S.key?`<button class="btn small noprint" style="margin-bottom:10px" onclick="editNotice()">＋ 发布通知</button>`:''}
   ${ns.length?ns.map((n,i)=>`<div class="notice ${n.pinned==='TRUE'?'pin':''}"><h3>${n.pinned==='TRUE'?'📌 ':''}${esc(n.title)}</h3><p>${linkify(n.body)}</p>${i===0?`<p style="margin:10px 0"><button class="btn primary" onclick="go('submit')">打开节目单 →</button></p>`:''}
    <small>${esc(n.by)} · ${esc(n.at)}</small>${S.key?` <button class="btn small" onclick="editNotice('${n.id}')">编辑</button>`:''}</div>`).join(''):'<div class="empty">暂无通知</div>'}
-  </section><section><h2>节目公示 <span class="chip">${ps.length} 个节目</span></h2>
-  ${ps.length?`<div class="grid">${ps.map((p,i)=>`<button class="card" onclick="showProg(${i})"><h3>${esc(p.titleZh||p.titleEn)}</h3>${p.titleZh&&p.titleEn?`<div class="en">${esc(p.titleEn)}</div>`:''}
-   <div class="meta">${p.type?`<span class="chip gold">${esc(p.type.split(/\s*\/\s*/)[0])}</span>`:''}${p.group?`<span>${esc(p.group)}</span>`:''}${p.castCount?`<span>· ${esc(p.castCount)} 人</span>`:''}</div>
-   <div class="clip">${esc(p.descZh||p.descEn)}</div></button>`).join('')}</div>`:'<div class="empty">节目审核后将在此公示</div>'}
-  </section></div>`;
+  </section>`;
 }
 function detHtml(p){
   const sec=(t,zh,en)=>(zh||en)?`<h4>${t}</h4>${zh?`<p>${linkify(zh)}</p>`:''}${en?`<p>${linkify(en)}</p>`:''}`:'';
@@ -396,7 +392,7 @@ function promoHtml(){
   if(promoFilter==='pub')ps=ps.filter(p=>p.published==='TRUE');
   const val=(p,k)=>p[k]?`${linkify(p[k])}<button class="btn small cp" onclick="cp('${p.id}','${k}')">复制</button>`:`<span class="miss">待补充</span>`;
   return `<div class="row noprint"><h1>宣传材料汇总 · Promotion Kit</h1><span class="spacer"></span>
-  <select class="input" style="width:auto" onchange="promoFilter=this.value;render()">${[['all','全部节目'],['sel','已入选'],['pub','已公示']].map(([v,l])=>`<option value="${v}" ${v===promoFilter?'selected':''}>${l}</option>`).join('')}</select>
+  <select class="input" style="width:auto" onchange="promoFilter=this.value;render()">${[['all','全部节目'],['sel','已入选']].map(([v,l])=>`<option value="${v}" ${v===promoFilter?'selected':''}>${l}</option>`).join('')}</select>
   <button class="btn" onclick="copyAll()">复制全部文字</button><button class="btn" onclick="exportPromo()">导出到表格</button><button class="btn" onclick="print()">打印 / 存 PDF</button></div>
   <p class="sub noprint">按节目顺序列出宣传资料，可直接复制用于海报、社交媒体、新闻稿、节目册和主持串词。橙色斜体表示待补充；点“编辑”可补齐。</p>
   ${ps.map((p,i)=>`<div class="promo"><div class="row"><span class="chip red">${esc(p.order||i+1)}</span><h3>${esc(p.titleZh||'')} ${p.titleEn?`<span class="en" style="font-weight:400;color:var(--muted)">${esc(p.titleEn)}</span>`:''}</h3><span class="spacer"></span>
