@@ -396,7 +396,7 @@ async function saveRow(ev,kind,id){ev.preventDefault();const o={id};[...ev.targe
   await call('staffSave',S.key,kind,o,S.by);dlg.close();toast('已保存');await loadStaff();render()}
 function editProg(id){
   const p=id?staff.programs.find(x=>x.id===id):{status:'已提交'};
-  modal(id?(p.titleZh||p.titleEn):'新增节目',`<p class="sub">${id?`来源：${esc(p.source==='web'?'网站提交':p.source==='staff'?'工作人员录入':'Google 表单')} · 更新：${esc(p.updatedAt)} ${esc(p.updatedBy)}`:''}</p>
+  modal(id?(p.titleZh||p.titleEn):'新增节目',`
   <p class="banner">导演组可在此补充翻译：只填了中文的，请补英文栏；只填了英文的，请补中文栏。</p>
   <form onsubmit="saveProg(event,'${id||''}')">${formFields(p)}<div class="row"><button class="btn primary">保存</button></div></form>`);
   dlg.querySelectorAll('[required]').forEach(e=>e.required=false);
