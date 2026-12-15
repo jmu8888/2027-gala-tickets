@@ -199,7 +199,7 @@ function go(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.setA
 function renderWho(){
   $('#who').innerHTML=S.key?`工作人员：${esc(S.by||'')} <button class="btn small" onclick="logout()">退出</button>`:`<button class="btn small" onclick="go('manage')">登录</button>`;
 }
-function logout(){ls('key',null);staff=null;renderWho();render()}
+function logout(){ls('key',null);ls('by',null);staff=null;renderWho();render()}
 async function login(ev){
   ev.preventDefault();const f=ev.target;const key=f.key.value.trim(),by=f.by.value.trim();
   if(!by){toast('请填写您的名字');return}
@@ -222,7 +222,7 @@ function render(){
   if(view==='promo')return m.innerHTML=promoHtml();
 }
 function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入密码。</p>
-<form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）" value="${esc(S.by)}"></div>
+<form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）"></div>
 <div class="f"><input class="input" name="key" type="password" placeholder="输入密码"></div><button class="btn primary">登录</button></form></div>`}
 
 /* ---------- 布告栏 ---------- */
