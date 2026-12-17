@@ -324,13 +324,13 @@ function rundownHtml(){
   return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins} 分钟</span>`:''}<span class="spacer"></span>
   <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th></tr>
-  ${ps.map((p,i)=>`<tr><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${i+1}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
+  ${ps.map((p,i)=>`<tr><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${esc(p.order||i+1)}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
   <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
   <td>${esc(p.duration)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">暂无节目</td></tr>'}
   </table></div>`;
 }
 function copyRundown(){
-  const t='2027《华府春晚》节目单\n\n'+rundownList().map((p,i)=>`${i+1}. ${p.titleZh||p.titleEn}${p.cast||p.group?'：'+(p.cast||p.group).replace(/\n/g,'、'):''}${p.leadZh?'（'+p.leadZh+'）':''}`).join('\n');
+  const t='2027《华府春晚》节目单\n\n'+rundownList().map((p,i)=>`${p.order||i+1}. ${p.titleZh||p.titleEn}${p.cast||p.group?'：'+(p.cast||p.group).replace(/\n/g,'、'):''}${p.leadZh?'（'+p.leadZh+'）':''}`).join('\n');
   copyText(t,'已复制节目单');
 }
 function cell(p,[k,lab,kind]){
@@ -339,7 +339,7 @@ function cell(p,[k,lab,kind]){
   if(kind==='bool')return `<input type="checkbox" style="width:auto;min-width:0" ${p[k]==='TRUE'?'checked':''} onchange="saveCell('${p.id}','${k}',this)">`;
   if(kind==='area')return `<textarea ${on}>${v}</textarea>`;
   if(kind==='miss')return missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')||'<span class="chip ok">齐全</span>';
-  return `<input ${kind==='num'?'type="number" style="width:60px;min-width:0"':''} value="${v}" ${on}>`;
+  return `<input ${kind==='num'?'type="number" step="any" style="width:64px;min-width:0"':''} value="${v}" ${on}>`;
 }
 async function saveCell(id,k,el){
   const v=el.type==='checkbox'?(el.checked?'TRUE':'FALSE'):el.value;
@@ -360,8 +360,9 @@ function teamHtml(t){
   <table style="margin-top:8px"><tr><th>任务</th><th>负责人</th><th>截止</th><th>状态</th><th>相关节目</th><th></th></tr>${tasks.map(x=>{const p=staff.programs.find(y=>y.id===x.programId);return `<tr><td>${esc(x.title)}${x.notes?`<br><small class="sub">${esc(x.notes)}</small>`:''}</td><td>${esc(x.owner)}</td><td>${esc(x.due)}</td><td><span class="chip ${x.status==='完成'?'ok':x.status==='进行中'?'gold':''}">${esc(x.status||'待办')}</span></td><td>${p?esc(p.titleZh||p.titleEn):''}</td><td><button class="btn small" onclick="editRow('tasks','${x.id}')">编辑</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">暂无</td></tr>'}</table></div></div>`;
 }
 async function move(i,d){
-  const ps=staff.programs,j=i+d;[ps[i],ps[j]]=[ps[j],ps[i]];ps.forEach((p,k)=>p.order=String(k+1));render();
-  await call('staffReorder',S.key,ps.map(p=>p.id));loadPub();
+  const ps=staff.programs,j=i+d,a=ps[i],b=ps[j];
+  const oa=a.order||String(i+1),ob=b.order||String(j+1);a.order=ob;b.order=oa;[ps[i],ps[j]]=[b,a];render();
+  await call('staffSaveProgram',S.key,a.id,{order:a.order},S.by);await call('staffSaveProgram',S.key,b.id,{order:b.order},S.by);loadPub();
 }
 function editRow(kind,id,team){
   const list=staff[kind],x=id?list.find(r=>r.id===id):{team,status:'待办'};
