@@ -555,7 +555,7 @@ function techHtml(){
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <p class="sub noprint">列与 2026 GMU Tech Sheet 相同。节目、顺序来自 2027 节目单（导演组排序，不含“未入选”）；英文名、时长、人数改了会同步到节目资料。点每行右边的“＋”可加 cue（灯光 LX Cue 自动编号，如 3.1、3.2），或在后面加主持串场（MC）、其它环节；“✕”删除一行 cue。离开输入框即自动保存。</p>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
-  <div class="tw"><table><tr><th>Program Order</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
+  <div class="tw"><table><tr><th>#</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
   ${body||'<tr><td colspan="11" class="empty">暂无节目</td></tr>'}
   <tr class="tot"><td></td><td>总长 (total length)</td><td class="dur">${fmtDur(tot)||'—'}</td><td colspan="8">${tot?'约 '+(tot/60).toFixed(1)+' 分钟':''}</td></tr>
   </table></div></div>`;
@@ -612,7 +612,7 @@ async function seedTech(){
 }
 function exportTech(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';let tot=0;
-  const rows=[['2027 Spring Festival Gala Tech Sheet (GMU Center for the Arts)'],['#','Program Order','Program Title','Length Piece','Performers','Sound Cue','Sound Notes','Video Wall','LX Cue','(LX) Lighting Notes','Staging Notes']];
+  const rows=[['2027 Spring Festival Gala Tech Sheet (GMU Center for the Arts)'],['#','Program Title (EN)','Program Title','Length Piece','Performers','Sound Cue','Sound Notes','Video Wall','LX Cue','(LX) Lighting Notes','Staging Notes']];
   techBlocks().forEach(b=>{
     const isP=b.kind==='prog',p=b.p,x=b.s,len=isP?p.duration:x.length;tot+=parseDur(len);
     const head=isP?[p.order||b.i+1,p.titleEn||'',p.titleZh||'',len||'',p.castCount||'']:['',x.titleEn||'',x.titleZh||'',len||'',x.performers||''];
