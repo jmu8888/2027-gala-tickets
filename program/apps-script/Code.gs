@@ -31,6 +31,9 @@ const COLS = {
   notices: ['id', 'at', 'title', 'body', 'by', 'pinned'],
   tasks: ['id', 'team', 'title', 'owner', 'due', 'status', 'programId', 'notes', 'updatedAt', 'updatedBy'],
   members: ['id', 'team', 'name', 'role', 'contact'],
+  // 演出流程 Tech Sheet：type=segment（致辞、主持串场、谢幕等环节，after=START/节目id/END）或 cue（parent=节目id或环节id）
+  techsheet: ['id', 'type', 'parent', 'after', 'seq', 'titleEn', 'titleZh', 'length', 'performers',
+    'soundCue', 'soundNotes', 'video', 'lxCue', 'lxNotes', 'staging', 'updatedAt', 'updatedBy'],
 };
 
 /* ---------------- HTTP 接口（网页在 GitHub Pages 上） ---------------- */
@@ -39,7 +42,7 @@ const API_FNS = {
   getPublic: getPublic, submitProgram: submitProgram, getMine: getMine, staffCheck: staffCheck,
   staffData: staffData, staffSaveProgram: staffSaveProgram, staffDeleteProgram: staffDeleteProgram,
   staffReorder: staffReorder, staffSave: staffSave, staffDelete: staffDelete,
-  staffImportForm: staffImportForm, staffExportPromo: staffExportPromo,
+  staffImportForm: staffImportForm, staffExportPromo: staffExportPromo, staffTech: staffTech,
 };
 
 function doGet() {
@@ -135,7 +138,7 @@ function staffData(key) {
   const progs = rows_('programs').map(function (p) { const o = Object.assign({}, p); delete o.editCode; return o; });
   sortPrograms_(progs);
   return {
-    programs: progs, notices: sortNotices_(rows_('notices')), tasks: rows_('tasks'), members: rows_('members'),
+    programs: progs, notices: sortNotices_(rows_('notices')), tasks: rows_('tasks'), members: rows_('members'), techsheet: rows_('techsheet'),
     teams: TEAMS, statuses: STATUSES, sheetUrl: ss_().getUrl()
   };
 }
@@ -181,6 +184,25 @@ function staffSave(key, kind, obj, by) {
     rec.id = id_();
     if (kind === 'notices') { rec.at = now_(); rec.by = rec.by || clean_(by, 40); }
     append_(kind, rec); return { id: rec.id };
+  });
+}
+
+/** Tech Sheet 批量保存/删除。saves 里 id 以 tmp 开头的是新建，parent 可引用同批的 tmp id */
+function staffTech(key, saves, dels, by) {
+  auth_(key);
+  return withLock_(function () {
+    const map = {}, out = [];
+    (saves || []).forEach(function (o) {
+      const rec = {};
+      COLS.techsheet.forEach(function (c) { if (o && c in o) rec[c] = clean_(o[c], 5000); });
+      rec.updatedAt = now_(); rec.updatedBy = clean_(by, 40);
+      if (rec.parent && map[rec.parent]) rec.parent = map[rec.parent];
+      if (rec.id && !/^tmp/.test(rec.id)) { update_('techsheet', rec.id, rec); }
+      else { const tmp = rec.id; rec.id = id_(); if (tmp) map[tmp] = rec.id; append_('techsheet', rec); }
+      out.push(rec);
+    });
+    (dels || []).forEach(function (id) { delete_('techsheet', String(id)); });
+    return { saved: out, ids: map };
   });
 }
 
