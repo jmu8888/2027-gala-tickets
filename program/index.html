@@ -563,8 +563,8 @@ const tta=(id,k,v,ph)=>`<textarea placeholder="${ph||''}" onchange="saveTech('${
 const pin=(id,k,v,ph)=>`<input value="${esc(v)}" placeholder="${ph||''}" onchange="saveCell('${id}','${k}',this).then(()=>render())">`;
 function techHtml(){
   const ok=!!staff.techsheet,bl=techBlocks();let tot=0,miss=0;
-  const nP=bl.filter(b=>b.kind==='prog').length;
-  const body=bl.map(b=>{
+  const nP=bl.filter(b=>b.kind==='prog').length,nPre=bl.filter(b=>b.kind==='seg'&&b.s.after==='START').length,hidePre=ls('hidePre')==='1';
+  const body=bl.filter(b=>!(hidePre&&b.kind==='seg'&&b.s.after==='START')).map(b=>{
     const isP=b.kind==='prog',p=b.p,x=b.s;
     const len=isP?p.duration:x.length,d=isP?secOf(p):parseDur(len);tot+=d;if(isP&&missOf(p))miss++;
     const head=(isP?arrows(b.i,nP):'<td class="mv noprint"></td>')+(isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
@@ -591,9 +591,9 @@ function techHtml(){
   <div class="row noprint" style="margin-bottom:10px"><b>${bl.filter(b=>b.kind==='prog').length} 个节目 · ${bl.filter(b=>b.kind==='seg').length} 个环节</b>
   <span class="chip">总长 ${tot?fmtDur(tot):'—'}</span>${miss?`<span class="chip warn">${miss} 个节目未填时长</span>`:''}<span class="spacer"></span>
   ${ok&&!hasSeg?`<button class="btn small primary" onclick="seedTech()">套用 2026 开场 / 谢幕环节</button>`:''}
-  ${ok?`<button class="btn small" onclick="addSeg('START','',null)">＋ 开场前环节</button>`:''}
+  ${nPre?`<button class="btn small" onclick="ls('hidePre',ls('hidePre')==='1'?null:'1');render()">${hidePre?`显示开场环节（${nPre}）`:'隐藏开场环节'}</button>`:''}
+  ${ok?`<button class="btn small" onclick="ls('hidePre',null);addSeg('START','',null)">＋ 开场前环节</button>`:''}
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
-  <p class="sub noprint">列与 2026 GMU Tech Sheet 相同。节目、顺序来自 2027 节目单（导演组排序，不含“未入选”）；英文名、时长、人数改了会同步到节目资料。点每行右边的“＋”可加 cue（灯光 LX Cue 自动编号，如 3.1、3.2），或在后面加主持串场（MC）、其它环节；“✕”删除一行 cue。离开输入框即自动保存。</p>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
   <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
   ${body||'<tr><td colspan="12" class="empty">暂无节目</td></tr>'}
