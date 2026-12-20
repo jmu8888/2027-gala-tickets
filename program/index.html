@@ -134,7 +134,8 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .tech td.act .btn{padding:0 7px;font-size:12px;margin:1px}
 .tech .en input{color:var(--muted);font-size:12px}
 .tech .ro{color:var(--muted);font-size:12px}
-.flow td.mv{white-space:nowrap;width:1%}.flow td.mv .btn{padding:0 6px}
+td.mv{white-space:nowrap;width:1%}td.mv .btn{padding:0 6px}
+.rd tr.grp td{background:#faf6ef;border-top:2px solid #cfc6c3}.rd tr.mrow td.t{padding-left:22px}
 .mem{font-size:12px;color:var(--muted);margin-top:2px}
 .mem>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
 .mem input{width:64px!important;min-width:0;font-size:12px}
@@ -352,18 +353,25 @@ function overviewHtml(){
   </table></div></div>`;
 }
 function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
+// 与“演出流程”共用 flowList()：同样的顺序、合并行（1.1、1.2…归到“1.”下面）和 ↑↓
 function rundownHtml(){
-  const ps=rundownList(),secs=ps.reduce((a,p)=>a+(parseDur(p.duration)||0),0),mins=secs?fmtDur(secs):'';
-  return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins}</span>`:''}<span class="spacer"></span>
-  <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
-  <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th></tr>
-  ${ps.map((p,i)=>`<tr><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${esc(p.order||i+1)}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
+  const L=flowList(),cnt=rundownList().length,secs=L.reduce((a,p)=>a+secOf(p),0),mins=secs?fmtDur(secs):'';
+  const row=(p,sub)=>`<tr${sub?' class="mrow"':''}><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${esc(p.order)}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
   <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td><td style="white-space:pre-wrap">${esc(p.cast||p.group)}</td><td>${esc(p.leadZh)}${p.leadEn?' '+esc(p.leadEn):''}</td>
-  <td>${esc(p.duration)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">暂无节目</td></tr>'}
+  <td>${esc(p.duration)}</td>`;
+  const body=L.map((p,i)=>p._grp
+    ?`<tr class="grp">${arrows(i,L.length)}<td class="noprint"></td><td><b>${esc(p.order)}</b></td><td class="t" colspan="4"><b>${esc(p.titleZh)}</b>${p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td><td><b>${esc(p.duration)}</b></td></tr>`
+      +p._members.map(m=>`<tr class="mrow"><td class="noprint"></td>${row(m,1).replace(/^<tr class="mrow">/,'')}</tr>`).join('')
+    :`<tr>${arrows(i,L.length)}${row(p).replace(/^<tr>/,'')}</tr>`).join('');
+  return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${L.length} 个节目</b>${cnt>L.length?`<span class="chip">含分节目共 ${cnt} 项</span>`:''}${mins?`<span class="chip">预计 ${mins}</span>`:''}<span class="spacer"></span>
+  <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
+  <div class="tw rd"><table><tr><th class="noprint"></th><th class="noprint"></th><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长</th></tr>
+  ${body||'<tr><td colspan="8" class="empty">暂无节目</td></tr>'}
   </table></div>`;
 }
 function copyRundown(){
-  const t='2027《华府春晚》节目单\n\n'+rundownList().map((p,i)=>`${p.order||i+1}. ${p.titleZh||p.titleEn}${p.cast||p.group?'：'+(p.cast||p.group).replace(/\n/g,'、'):''}${p.leadZh?'（'+p.leadZh+'）':''}`).join('\n');
+  const line=(p,ind)=>`${ind||''}${p.order}${ind?' ':'. '}${p.titleZh||p.titleEn}${p.cast||p.group?'：'+(p.cast||p.group).replace(/\n/g,'、'):''}${p.leadZh?'（'+p.leadZh+'）':''}`;
+  const t='2027《华府春晚》节目单\n\n'+flowList().map(p=>p._grp?`${p.order}. ${p.titleZh}\n`+p._members.map(m=>line(m,'   ')).join('\n'):line(p)).join('\n');
   copyText(t,'已复制节目单');
 }
 function cell(p,[k,lab,kind]){
