@@ -593,9 +593,10 @@ function techHtml(){
   ${ok?'':`<div class="banner">Tech Sheet 需要先更新后台：把 GitHub 上 <code>program/apps-script/Code.gs</code> 贴进 Apps Script，再“管理部署 → 编辑 → 新版本 → 部署”。更新前只能看、不能加 cue 和环节。</div>`}
   <div class="row noprint" style="margin-bottom:10px"><b>${bl.filter(b=>b.kind==='prog').length} 个节目 · ${bl.filter(b=>b.kind==='seg').length} 个环节</b>
   <span class="chip">总长 ${tot?fmtDur(tot):'—'}</span>${miss?`<span class="chip warn">${miss} 个节目未填时长</span>`:''}<span class="spacer"></span>
-  ${ok&&!hasSeg?`<button class="btn small primary" onclick="seedTech()">套用 2026 开场 / 谢幕环节</button>`:''}
+  ${ok&&!nPre&&!nEnd?`<button class="btn small primary" onclick="seedTech()">套用 2026 开场 / 谢幕环节</button>`:''}
   ${nPre?`<button class="btn small" onclick="ls('hidePre',ls('hidePre')==='1'?null:'1');render()">${hidePre?`显示开场环节（${nPre}）`:'隐藏开场环节'}</button>`:''}
   ${nEnd?`<button class="btn small" onclick="ls('hideEnd',ls('hideEnd')==='1'?null:'1');render()">${hideEnd?`显示谢幕环节（${nEnd}）`:'隐藏谢幕环节'}</button>`:''}
+  ${ok&&(nPre||nEnd)?`<button class="btn small danger" onclick="clearPreEnd()">清空开场 / 谢幕环节</button>`:''}
   ${ok?`<button class="btn small" onclick="ls('hidePre',null);addSeg('START','',null)">＋ 开场前环节</button>`:''}
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
@@ -644,6 +645,14 @@ async function addSeg(after,tpl,afterSeg){
 }
 async function delSeg(id){if(!confirm('删除这个环节和它的全部 cue？'))return;
   await techCall([],[id].concat(staff.techsheet.filter(c=>c.parent===id).map(c=>c.id)));render()}
+async function clearPreEnd(){
+  const segs=staff.techsheet.filter(x=>x.type==='segment'&&(x.after==='START'||x.after==='END'));
+  if(!segs.length)return;
+  if(!confirm(`删除全部 ${segs.length} 个开场 / 谢幕环节和它们的 cue？删除后不能恢复（可再点“套用 2026 开场 / 谢幕环节”重新加入模板）。`))return;
+  const ids=segs.map(x=>x.id);
+  await techCall([],ids.concat(staff.techsheet.filter(c=>c.type==='cue'&&ids.includes(c.parent)).map(c=>c.id)));
+  toast('已清空');render();
+}
 async function seedTech(){
   const seg=(n,after,seq,en,zh,cue)=>[{id:'tmp'+n,type:'segment',after,seq,titleEn:en,titleZh:zh}].concat(cue?[Object.assign({type:'cue',parent:'tmp'+n,seq:1},cue)]:[]);
   const saves=[].concat(
