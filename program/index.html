@@ -134,6 +134,10 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .tech td.act .btn{padding:0 7px;font-size:12px;margin:1px}
 .tech .en input{color:var(--muted);font-size:12px}
 .tech .ro{color:var(--muted);font-size:12px}
+.mem{font-size:12px;color:var(--muted);margin-top:2px}
+.mem>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.mem input{width:64px!important;min-width:0;font-size:12px}
+.flow td.dur .mem>div{justify-content:flex-start}
 @media print{.tech td textarea{resize:none}.tech .act{display:none}}
 @media print{.flow .pt{display:block;font:900 18px var(--f-display);text-align:center;margin:0 0 8px}.flow td input{border:0;padding:0}.flow .tw{border:0}.flow th{position:static}}
 @media print{header,.noprint,.cp,.tabs,main>.row .btn,main>.sub{display:none!important}body{background:#fff}.promo{break-inside:avoid;border-color:#ccc}}
@@ -425,10 +429,41 @@ function parseDur(v){
 function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),r=s%60;return `${m}′${String(r).padStart(2,'0')}″`}
 function fmtClock(s){const m=Math.floor(s/60),r=s%60;return `${m}:${String(r).padStart(2,'0')}`}
 const AGES=['儿童','青少年','成人','青少年+成人','成人+儿童','全年龄'];
+// 同一号的分节目（1.1、1.2…）在演出流程里合并成一行。合并后的名称可在 Tech Sheet 里改，存于 techsheet（type=group, parent=G+号）
+const GROUP_TITLES={'1':'开场舞蹈','5':'古风独唱《无衣》','19':'《精忠报国》（独唱，武术）'};
+const uniq=a=>[...new Set(a.filter(Boolean))];
+function grpRec(gid){return (staff.techsheet||[]).find(r=>r.type==='group'&&r.parent===gid)}
+function flowList(){
+  const out=[],idx={};
+  rundownList().forEach(p=>{
+    const m=String(p.order||'').trim().match(/^(\d+)\.\d+$/);
+    if(!m){out.push(p);return}
+    const k=m[1];let g=idx[k];
+    if(!g){const r=grpRec('G'+k)||{};g=idx[k]={id:'G'+k,_grp:true,_members:[],order:k,titleZh:r.titleZh||GROUP_TITLES[k]||'',titleEn:r.titleEn||''};out.push(g)}
+    g._members.push(p);
+  });
+  out.filter(g=>g._grp).forEach(g=>{const ms=g._members,sec=ms.reduce((a,p)=>a+parseDur(p.duration),0);
+    if(!g.titleZh)g.titleZh=ms[0].titleZh||ms[0].titleEn;
+    g.duration=sec&&ms.every(p=>parseDur(p.duration))?fmtDur(sec):(sec?fmtDur(sec)+'+':'');g._sec=sec;g._miss=ms.some(p=>!parseDur(p.duration));
+    const n=ms.reduce((a,p)=>a+(parseInt(p.castCount)||0),0);g.castCount=n?String(n):'';
+    g.type=uniq(ms.map(p=>(p.type||'').split(/\s*\/\s*/)[0])).join('、');g.group=uniq(ms.map(p=>p.group||p.cast)).join('\n');
+    g.leadZh=uniq(ms.map(p=>p.leadZh||p.leadEn)).join('、');g.ageGroup=uniq(ms.map(p=>p.ageGroup)).join('、');});
+  return out;
+}
+const secOf=p=>p._grp?p._sec:parseDur(p.duration);
+const missOf=p=>p._grp?p._miss:!parseDur(p.duration);
+// 合并行标题下列出各分节目，时长可分别填写
+function memberList(g,durInput){return `<div class="mem">${g._members.map(p=>`<div><span>${esc(p.order)} ${esc(p.titleZh||p.titleEn)}</span>${durInput?`<input value="${esc(p.duration||'')}" placeholder="时长" onchange="${durInput}('${p.id}','duration',this)">`:''}</div>`).join('')}</div>`}
+async function saveGroup(gid,k,el){
+  const r=grpRec(gid);await techCall([r?{id:r.id,[k]:el.value}:{type:'group',parent:gid,[k]:el.value}]);toast('已保存');
+}
 function flowHtml(){
-  const ps=rundownList();let cum=0,miss=0;
+  const ps=flowList();let cum=0,miss=0;
   const rows=ps.map((p,i)=>{
-    const d=parseDur(p.duration),start=cum;cum+=d;if(!d)miss++;
+    const d=secOf(p),start=cum;cum+=d;if(missOf(p))miss++;
+    if(p._grp)return `<tr><td class="n">${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh)}</b>${memberList(p)}</td><td>${esc(p.type)}</td>
+    <td>${esc(p.ageGroup)}</td><td style="white-space:pre-wrap">${esc(p.group)}</td><td>${esc(p.leadZh)}</td>
+    <td class="dur">${memberList(p,'saveFlow').replace(/<span>.*?<\/span>/g,'')}<b>${esc(p.duration)||'—'}</b></td><td class="cum">${d?fmtClock(start)+' – '+fmtClock(cum):'—'}</td></tr>`;
     const unit=p.group&&!/^个人|Individual$/i.test(p.group)?p.group:(p.cast||p.group||'').replace(/\n+/g,'，');
     return `<tr><td class="n">${esc(p.order||i+1)}</td>
     <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
@@ -458,9 +493,9 @@ async function saveFlow(id,k,el){
   render();
 }
 function exportFlow(){
-  const ps=rundownList(),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';let tot=0;
+  const ps=flowList(),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';let tot=0;
   const lines=[['2027《华府春晚》演出流程'],['','名称','类型','演员年龄段','演出单位','指导老师','预计时长','（分）','（秒）']].concat(ps.map((p,i)=>{
-    const d=parseDur(p.duration);tot+=d;
+    const d=secOf(p);tot+=d;
     return [p.order||i+1,p.titleZh||p.titleEn,(p.type||'').split(/\s*\/\s*/)[0],p.ageGroup||'',p.group||p.cast||'',p.leadZh||p.leadEn||'',p.duration||'',d?Math.floor(d/60):'',d?d%60:'']}));
   lines.push(['','合计','','','','',fmtDur(tot),Math.floor(tot/60),tot%60]);
   const blob=new Blob(['\ufeff'+lines.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -475,11 +510,12 @@ const bySeq=(a,b)=>(parseFloat(a.seq)||0)-(parseFloat(b.seq)||0);
 function techBlocks(){
   const T=staff.techsheet||[],segs=T.filter(r=>r.type==='segment'),cues=T.filter(r=>r.type==='cue');
   const cuesOf=id=>cues.filter(c=>c.parent===id).sort(bySeq),at=a=>segs.filter(x=>x.after===a).sort(bySeq);
-  const ps=rundownList(),out=[],seg=x=>out.push({kind:'seg',s:x,id:x.id,cues:cuesOf(x.id)});
+  const ps=flowList(),out=[],seg=x=>out.push({kind:'seg',s:x,id:x.id,cues:cuesOf(x.id)});
+  const ids=p=>p._grp?[p.id].concat(p._members.map(m=>m.id)):[p.id];
   at('START').forEach(seg);
-  ps.forEach((p,i)=>{out.push({kind:'prog',p,i,id:p.id,cues:cuesOf(p.id)});at(p.id).forEach(seg)});
+  ps.forEach((p,i)=>{out.push({kind:'prog',p,i,id:p.id,cues:[].concat(...ids(p).map(cuesOf)).sort((a,b)=>a.parent===b.parent?bySeq(a,b):0)});[].concat(...ids(p).map(at)).forEach(seg)});
   at('END').forEach(seg);
-  const known=new Set(['START','END'].concat(ps.map(p=>p.id)));
+  const known=new Set(['START','END'].concat(...ps.map(ids)));
   segs.filter(x=>!known.has(x.after)).forEach(x=>{out.push({kind:'seg',s:x,id:x.id,cues:cuesOf(x.id),orphan:1})});
   return out;
 }
@@ -490,8 +526,12 @@ function techHtml(){
   const ok=!!staff.techsheet,bl=techBlocks();let tot=0,miss=0;
   const body=bl.map(b=>{
     const isP=b.kind==='prog',p=b.p,x=b.s;
-    const len=isP?p.duration:x.length,d=parseDur(len);tot+=d;if(isP&&!d)miss++;
-    const head=isP?`<td class="n c-ord bc">${esc(p.order||b.i+1)}</td>
+    const len=isP?p.duration:x.length,d=isP?secOf(p):parseDur(len);tot+=d;if(isP&&missOf(p))miss++;
+    const head=isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
+      <td class="c-ttl bc">${ok?`<input style="font-weight:700" value="${esc(p.titleZh)}" onchange="saveGroup('${p.id}','titleZh',this)">`:`<b>${esc(p.titleZh)}</b>`}
+      <div class="en">${ok?`<input value="${esc(p.titleEn)}" placeholder="English title" onchange="saveGroup('${p.id}','titleEn',this)">`:''}</div>${memberList(p,'saveFlowT')}</td>
+      <td class="c-len bc"><b>${esc(p.duration)}</b></td><td class="c-perf bc">${esc(p.castCount)}</td>`
+     :isP?`<td class="n c-ord bc">${esc(p.order||b.i+1)}</td>
       <td class="c-ttl bc"><b>${esc(p.titleZh||p.titleEn)}</b><div class="en">${pin(p.id,'titleEn',p.titleEn,'English title')}</div></td>
       <td class="c-len bc">${pin(p.id,'duration',p.duration,'时长')}</td><td class="c-perf bc">${pin(p.id,'castCount',p.castCount,'人数')}</td>`
      :`<td class="c-ord bc">${b.orphan?'<span class="chip warn">原节目已移除</span>':''}${tta(x.id,'titleEn',x.titleEn,'如 MC')}</td>
@@ -521,7 +561,7 @@ function techHtml(){
   </table></div></div>`;
 }
 function blockMenu(id){
-  const p=staff.programs.find(x=>x.id===id),x=staff.techsheet.find(r=>r.id===id),after=p?p.id:x.after,as=p?'null':`'${x.id}'`;
+  const p=staff.programs.find(x=>x.id===id)||flowList().find(g=>g.id===id),x=staff.techsheet.find(r=>r.id===id),after=p?p.id:x.after,as=p?'null':`'${x.id}'`;
   const name=p?(p.titleZh||p.titleEn):(x.titleZh||x.titleEn||'环节');
   modal(name,`<div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
   <button class="btn" onclick="dlg.close();addCue('${id}')">＋ 加一行 cue</button>
@@ -529,6 +569,7 @@ function blockMenu(id){
   <button class="btn" onclick="dlg.close();addSeg('${after}','',${as})">＋ 在后面加其它环节（如 中场休息、抽奖）</button>
   ${p?'':`<button class="btn danger" onclick="dlg.close();delSeg('${x.id}')">删除这个环节</button>`}</div>`);
 }
+async function saveFlowT(id,k,el){await saveCell(id,k,el);render()}
 function fit(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 function fitAreas(){document.querySelectorAll('.tech textarea').forEach(fit)}
 async function techCall(saves,dels){
@@ -541,8 +582,8 @@ async function saveTech(id,k,el){await techCall([{id,[k]:el.value}]);toast('已�
 function nextSeq(list){return list.reduce((a,x)=>Math.max(a,parseFloat(x.seq)||0),0)+1}
 async function addCue(parent){
   const cs=staff.techsheet.filter(c=>c.type==='cue'&&c.parent===parent),p=staff.programs.find(x=>x.id===parent),s=staff.techsheet.find(x=>x.id===parent);
-  const pre=p?(p.order||''):(s&&/^MC$/i.test(s.titleEn||'')?'M':''),n=cs.length+1;
-  await techCall([{type:'cue',parent,seq:nextSeq(cs),lxCue:pre?`${pre}.${n}`:'',video:p&&!cs.length&&p.order?`#${p.order}`:''}]);render();
+  const pre=p?(p.order||''):/^G\d+$/.test(parent)?parent.slice(1):(s&&/^MC$/i.test(s.titleEn||'')?'M':''),n=cs.length+1;
+  await techCall([{type:'cue',parent,seq:nextSeq(cs),lxCue:pre?`${pre}.${n}`:'',video:!cs.length&&(p||/^G\d+$/.test(parent))?`#${pre}`:''}]);render();
 }
 async function delCue(id){if(!confirm('删除这一行 cue？'))return;await techCall([],[id]);render()}
 async function addSeg(after,tpl,afterSeg){
