@@ -338,7 +338,7 @@ function missing(p){
   return m;
 }
 function manageHtml(){
-  const tabs=['总览','节目信息'].concat(...staff.teams.filter(t=>t!=='节目组'&&t!=='导演组').map(t=>t==='技术组'?[t,'演出流程']:[t]));
+  const tabs=['总览','节目信息','演出流程'].concat(staff.teams.filter(t=>!['节目组','导演组','技术组'].includes(t)));
   return `<div class="row"><h1>演出管理 · Production</h1><span class="spacer"></span>
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="importForm()">导入 Google 表单回复</button>
   <button class="btn small" onclick="editProg()">＋ 新增节目</button><a class="btn small" href="${esc(staff.sheetUrl)}" target="_blank">打开数据表</a></div>
