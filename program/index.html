@@ -134,6 +134,7 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .tech td.act .btn{padding:0 7px;font-size:12px;margin:1px}
 .tech .en input{color:var(--muted);font-size:12px}
 .tech .ro{color:var(--muted);font-size:12px}
+.flow td.mv{white-space:nowrap;width:1%}.flow td.mv .btn{padding:0 6px}
 .mem{font-size:12px;color:var(--muted);margin-top:2px}
 .mem>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
 .mem input{width:64px!important;min-width:0;font-size:12px}
@@ -439,7 +440,7 @@ function flowList(){
     const m=String(p.order||'').trim().match(/^(\d+)\.\d+$/);
     if(!m){out.push(p);return}
     const k=m[1];let g=idx[k];
-    if(!g){const r=grpRec('G'+k)||{};g=idx[k]={id:'G'+k,_grp:true,_members:[],order:k,titleZh:r.titleZh||GROUP_TITLES[k]||'',titleEn:r.titleEn||''};out.push(g)}
+    if(!g){const gid='G_'+p.id,r=grpRec(gid)||{};g=idx[k]={id:gid,_grp:true,_members:[],order:k,titleZh:r.titleZh||GROUP_TITLES[k]||'',titleEn:r.titleEn||''};out.push(g)}
     g._members.push(p);
   });
   out.filter(g=>g._grp).forEach(g=>{const ms=g._members,sec=ms.reduce((a,p)=>a+parseDur(p.duration),0);
@@ -454,6 +455,36 @@ const secOf=p=>p._grp?p._sec:parseDur(p.duration);
 const missOf=p=>p._grp?p._miss:!parseDur(p.duration);
 // 合并行标题下列出各分节目，时长可分别填写
 function memberList(g,durInput){return `<div class="mem">${g._members.map(p=>`<div><span>${esc(p.order)} ${esc(p.titleZh||p.titleEn)}</span>${durInput?`<input value="${esc(p.duration||'')}" placeholder="时长" onchange="${durInput}('${p.id}','duration',this)">`:''}</div>`).join('')}</div>`}
+// 演出流程里上下移动：按整行（含合并行）交换编号，写回节目的 order，与其它页面同步
+const baseOf=p=>String(p.order||'').split('.')[0];
+async function moveFlow(i,d){
+  const L=flowList(),j=i+d;if(j<0||j>=L.length)return;
+  const A=L[i],B=L[j],ba=baseOf(A),bb=baseOf(B);
+  if(!ba||!bb){toast('请先在“演出管理 → 导演组”填好顺序');return}
+  const plan=[];
+  const renum=(it,nb)=>(it._grp?it._members:[it]).forEach(p=>{const parts=String(p.order).split('.');parts[0]=nb;const o=parts.join('.');if(o!==p.order)plan.push([p,o])});
+  renum(A,bb);renum(B,ba);
+  // 跟着改 cue 的 LX 编号（如 3.1→4.1）和 Video Wall（#3→#4）
+  const ts=[];
+  if(staff.techsheet){
+    const fix=(it,ob,nb)=>{const ids=[it.id].concat(it._grp?it._members.map(m=>m.id):[]);
+      staff.techsheet.filter(c=>c.type==='cue'&&ids.includes(c.parent)).forEach(c=>{const o={id:c.id};
+        if(String(c.lxCue).startsWith(ob+'.'))o.lxCue=nb+String(c.lxCue).slice(ob.length);
+        if(new RegExp('^#'+ob+'(?!\\d)').test(c.video||''))o.video='#'+nb+String(c.video).slice(ob.length+1);
+        if(Object.keys(o).length>1)ts.push(o)});
+      if(it._grp&&!grpRec(it.id))ts.push({type:'group',parent:it.id,titleZh:it.titleZh,titleEn:it.titleEn})};
+    fix(A,ba,bb);fix(B,bb,ba);
+  }
+  plan.forEach(([p,o])=>p.order=o);
+  staff.programs.sort((x,y)=>(parseFloat(x.order)||9999)-(parseFloat(y.order)||9999)||String(x.order).localeCompare(String(y.order),undefined,{numeric:true}));
+  render();
+  try{
+    for(const [p,o] of plan)await call('staffSaveProgram',S.key,p.id,{order:o},S.by);
+    if(ts.length)await techCall(ts);
+    toast('顺序已保存');loadPub();render();
+  }catch(e){await loadStaff();render()}
+}
+const arrows=(i,n)=>`<td class="mv noprint"><button class="btn small" onclick="moveFlow(${i},-1)" ${i?'':'disabled'} title="上移">↑</button><button class="btn small" onclick="moveFlow(${i},1)" ${i<n-1?'':'disabled'} title="下移">↓</button></td>`;
 async function saveGroup(gid,k,el){
   const r=grpRec(gid);await techCall([r?{id:r.id,[k]:el.value}:{type:'group',parent:gid,[k]:el.value}]);toast('已保存');
 }
@@ -461,11 +492,11 @@ function flowHtml(){
   const ps=flowList();let cum=0,miss=0;
   const rows=ps.map((p,i)=>{
     const d=secOf(p),start=cum;cum+=d;if(missOf(p))miss++;
-    if(p._grp)return `<tr><td class="n">${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh)}</b>${memberList(p)}</td><td>${esc(p.type)}</td>
+    if(p._grp)return `<tr>${arrows(i,ps.length)}<td class="n">${esc(p.order)}</td><td class="t"><b>${esc(p.titleZh)}</b>${memberList(p)}</td><td>${esc(p.type)}</td>
     <td>${esc(p.ageGroup)}</td><td style="white-space:pre-wrap">${esc(p.group)}</td><td>${esc(p.leadZh)}</td>
     <td class="dur">${memberList(p,'saveFlow').replace(/<span>.*?<\/span>/g,'')}<b>${esc(p.duration)||'—'}</b></td><td class="cum">${d?fmtClock(start)+' – '+fmtClock(cum):'—'}</td></tr>`;
     const unit=p.group&&!/^个人|Individual$/i.test(p.group)?p.group:(p.cast||p.group||'').replace(/\n+/g,'，');
-    return `<tr><td class="n">${esc(p.order||i+1)}</td>
+    return `<tr>${arrows(i,ps.length)}<td class="n">${esc(p.order||i+1)}</td>
     <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
     <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td>
     <td class="age"><input list="ages" value="${esc(p.ageGroup||'')}" placeholder="待填" onchange="saveFlow('${p.id}','ageGroup',this)"></td>
@@ -481,9 +512,9 @@ function flowHtml(){
   <div class="tile"><small>预计总时长</small><div class="v">${cum?fmtDur(cum):'—'}</div>${cum?`<small>约 ${(cum/60).toFixed(1)} 分钟</small>`:''}</div>
   <div class="tile"><small>未填时长</small><div class="v" style="color:${miss?'var(--warn)':'var(--ok)'}">${miss}</div></div></div>
   <datalist id="ages">${AGES.map(a=>`<option value="${a}">`).join('')}</datalist>
-  <div class="tw"><table><tr><th>#</th><th>名称</th><th>类型</th><th>演员年龄段</th><th>演出单位</th><th>指导老师</th><th>预计时长</th><th>累计时间</th></tr>
-  ${rows||'<tr><td colspan="8" class="empty">暂无节目</td></tr>'}
-  ${ps.length?`<tr class="tot"><td></td><td>合计 ${ps.length} 个节目</td><td colspan="4">${miss?`另有 ${miss} 个节目未填时长`:''}</td><td class="dur">${fmtDur(cum)||'—'}</td><td>${cum?'约 '+(cum/60).toFixed(1)+' 分钟':''}</td></tr>`:''}
+  <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>名称</th><th>类型</th><th>演员年龄段</th><th>演出单位</th><th>指导老师</th><th>预计时长</th><th>累计时间</th></tr>
+  ${rows||'<tr><td colspan="9" class="empty">暂无节目</td></tr>'}
+  ${ps.length?`<tr class="tot"><td class="noprint"></td><td></td><td>合计 ${ps.length} 个节目</td><td colspan="4">${miss?`另有 ${miss} 个节目未填时长`:''}</td><td class="dur">${fmtDur(cum)||'—'}</td><td>${cum?'约 '+(cum/60).toFixed(1)+' 分钟':''}</td></tr>`:''}
   </table></div></div>`;
 }
 async function saveFlow(id,k,el){
@@ -524,10 +555,11 @@ const tta=(id,k,v,ph)=>`<textarea placeholder="${ph||''}" onchange="saveTech('${
 const pin=(id,k,v,ph)=>`<input value="${esc(v)}" placeholder="${ph||''}" onchange="saveCell('${id}','${k}',this).then(()=>render())">`;
 function techHtml(){
   const ok=!!staff.techsheet,bl=techBlocks();let tot=0,miss=0;
+  const nP=bl.filter(b=>b.kind==='prog').length;
   const body=bl.map(b=>{
     const isP=b.kind==='prog',p=b.p,x=b.s;
     const len=isP?p.duration:x.length,d=isP?secOf(p):parseDur(len);tot+=d;if(isP&&missOf(p))miss++;
-    const head=isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
+    const head=(isP?arrows(b.i,nP):'<td class="mv noprint"></td>')+(isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
       <td class="c-ttl bc">${ok?`<input style="font-weight:700" value="${esc(p.titleZh)}" onchange="saveGroup('${p.id}','titleZh',this)">`:`<b>${esc(p.titleZh)}</b>`}
       <div class="en">${ok?`<input value="${esc(p.titleEn)}" placeholder="English title" onchange="saveGroup('${p.id}','titleEn',this)">`:''}</div>${memberList(p,'saveFlowT')}</td>
       <td class="c-len bc"><b>${esc(p.duration)}</b></td><td class="c-perf bc">${esc(p.castCount)}</td>`
@@ -536,8 +568,8 @@ function techHtml(){
       <td class="c-len bc">${pin(p.id,'duration',p.duration,'时长')}</td><td class="c-perf bc">${pin(p.id,'castCount',p.castCount,'人数')}</td>`
      :`<td class="c-ord bc">${b.orphan?'<span class="chip warn">原节目已移除</span>':''}${tta(x.id,'titleEn',x.titleEn,'如 MC')}</td>
       <td class="c-ttl bc">${tta(x.id,'titleZh',x.titleZh,'中文名称，如 主持串场')}</td>
-      <td class="c-len bc">${tin(x.id,'length',x.length,'')}</td><td class="c-perf bc">${tin(x.id,'performers',x.performers,'')}</td>`;
-    const empty=`<td colspan="4" class="bc"></td>`;
+      <td class="c-len bc">${tin(x.id,'length',x.length,'')}</td><td class="c-perf bc">${tin(x.id,'performers',x.performers,'')}</td>`);
+    const empty=`<td class="mv noprint"></td><td colspan="4" class="bc"></td>`;
     const act=`<td class="act noprint">${ok?`<button class="btn" title="加 cue / 主持串场 / 环节" onclick="blockMenu('${b.id}')">＋</button>`:''}</td>`;
     const cueCells=c=>TCOLS.map(([k,cl,t])=>`<td class="${cl}">${t==='ta'?tta(c.id,k,c[k]):tin(c.id,k,c[k])}</td>`).join('');
     const cueAct=c=>`<button class="btn danger" title="删除这行 cue" onclick="delCue('${c.id}')">✕</button>`;
@@ -555,9 +587,9 @@ function techHtml(){
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <p class="sub noprint">列与 2026 GMU Tech Sheet 相同。节目、顺序来自 2027 节目单（导演组排序，不含“未入选”）；英文名、时长、人数改了会同步到节目资料。点每行右边的“＋”可加 cue（灯光 LX Cue 自动编号，如 3.1、3.2），或在后面加主持串场（MC）、其它环节；“✕”删除一行 cue。离开输入框即自动保存。</p>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
-  <div class="tw"><table><tr><th>#</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
-  ${body||'<tr><td colspan="11" class="empty">暂无节目</td></tr>'}
-  <tr class="tot"><td></td><td>总长 (total length)</td><td class="dur">${fmtDur(tot)||'—'}</td><td colspan="8">${tot?'约 '+(tot/60).toFixed(1)+' 分钟':''}</td></tr>
+  <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
+  ${body||'<tr><td colspan="12" class="empty">暂无节目</td></tr>'}
+  <tr class="tot"><td class="noprint"></td><td></td><td>总长 (total length)</td><td class="dur">${fmtDur(tot)||'—'}</td><td colspan="8">${tot?'约 '+(tot/60).toFixed(1)+' 分钟':''}</td></tr>
   </table></div></div>`;
 }
 function blockMenu(id){
@@ -582,8 +614,9 @@ async function saveTech(id,k,el){await techCall([{id,[k]:el.value}]);toast('已�
 function nextSeq(list){return list.reduce((a,x)=>Math.max(a,parseFloat(x.seq)||0),0)+1}
 async function addCue(parent){
   const cs=staff.techsheet.filter(c=>c.type==='cue'&&c.parent===parent),p=staff.programs.find(x=>x.id===parent),s=staff.techsheet.find(x=>x.id===parent);
-  const pre=p?(p.order||''):/^G\d+$/.test(parent)?parent.slice(1):(s&&/^MC$/i.test(s.titleEn||'')?'M':''),n=cs.length+1;
-  await techCall([{type:'cue',parent,seq:nextSeq(cs),lxCue:pre?`${pre}.${n}`:'',video:!cs.length&&(p||/^G\d+$/.test(parent))?`#${pre}`:''}]);render();
+  const g=/^G_/.test(parent)?flowList().find(x=>x.id===parent):null;
+  const pre=p?(p.order||''):g?g.order:(s&&/^MC$/i.test(s.titleEn||'')?'M':''),n=cs.length+1;
+  await techCall([{type:'cue',parent,seq:nextSeq(cs),lxCue:pre?`${pre}.${n}`:'',video:!cs.length&&(p||g)?`#${pre}`:''}]);render();
 }
 async function delCue(id){if(!confirm('删除这一行 cue？'))return;await techCall([],[id]);render()}
 async function addSeg(after,tpl,afterSeg){
