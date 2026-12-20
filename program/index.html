@@ -252,8 +252,8 @@ function render(){
   <p class="sub">点每行开头的“填写/修改”录入或补充该节目的资料。</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
 }
-function loginHtml(t,upgrade){const mgr=MGR_VIEWS.includes(view);return `<div class="panel lock"><h2>${t}</h2><p class="sub">${upgrade?'您当前用的是提交节目信息的密码。':''}${mgr?'此部分供导演组使用，请输入<b>演出管理密码</b>。':'此部分供节目组、导演组工作人员使用，请输入<b>提交节目信息密码</b>（演出管理密码也可以）。'}</p>
-<form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）"></div>
+function loginHtml(t,upgrade){const mgr=MGR_VIEWS.includes(view);return `<div class="panel lock"><h2>${t}</h2><p class="sub">${upgrade?'您当前用的是提交节目信息的密码。':''}${mgr?'此部分供导演组使用，请输入<b>演出管理密码</b>。':'此部分供节目组使用，请输入<b>提交节目信息密码</b>。'}</p>
+<form onsubmit="login(event)"><div class="f"><input class="input" name="by" autocomplete="off" value="${mgr?'导演组':'节目组'}" placeholder="您的名字或组别（记录修改人）"></div>
 <div class="f"><input class="input" name="key" type="password" placeholder="输入密码"></div><button class="btn primary">登录</button></form></div>`}
 
 /* ---------- 布告栏 ---------- */
