@@ -136,6 +136,7 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .tech .ro{color:var(--muted);font-size:12px}
 td.mv{white-space:nowrap;width:1%}td.mv .btn{padding:0 6px}
 .rd tr.grp td{background:#faf6ef;border-top:2px solid #cfc6c3}.rd tr.mrow td.t{padding-left:22px}
+.tech tr.secrow td{background:#f1ece4;border-top:2px solid #cfc6c3;padding:6px 8px}
 .mem{font-size:12px;color:var(--muted);margin-top:2px}
 .mem>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
 .mem input{width:64px!important;min-width:0;font-size:12px}
@@ -567,7 +568,7 @@ function techHtml(){
   const ok=!!staff.techsheet,bl=techBlocks();let tot=0,miss=0;
   const nP=bl.filter(b=>b.kind==='prog').length,nPre=bl.filter(b=>b.kind==='seg'&&b.s.after==='START').length,hidePre=ls('hidePre')==='1';
   const nEnd=bl.filter(b=>b.kind==='seg'&&b.s.after==='END').length,hideEnd=ls('hideEnd')==='1';
-  const body=bl.filter(b=>!(b.kind==='seg'&&((hidePre&&b.s.after==='START')||(hideEnd&&b.s.after==='END')))).map(b=>{
+  const parts=bl.filter(b=>!(b.kind==='seg'&&((hidePre&&b.s.after==='START')||(hideEnd&&b.s.after==='END')))).map(b=>[b,(()=>{
     const isP=b.kind==='prog',p=b.p,x=b.s;
     const len=isP?p.duration:x.length,d=isP?secOf(p):parseDur(len);tot+=d;if(isP&&missOf(p))miss++;
     const head=(isP?arrows(b.i,nP):'<td class="mv noprint"></td>')+(isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
@@ -587,7 +588,11 @@ function techHtml(){
     const cls=`${isP?'':'seg '}`;
     if(!b.cues.length)return `<tr class="bh ${cls}">${head}<td colspan="6" class="ro">${ok?'— 尚无 cue，点右边“＋”添加 —':''}</td>${act}</tr>`;
     return b.cues.map((c,j)=>`<tr class="${j?'':'bh '}${cls}">${j?empty:head}${cueCells(c)}${j?`<td class="act noprint">${cueAct(c)}</td>`:act.replace('</td>',cueAct(c)+'</td>')}</tr>`).join('');
-  }).join('');
+  })()]);
+  const sec=(t,where)=>`<tr class="secrow"><td class="mv noprint"></td><td></td><td colspan="9"><b>${t}</b></td><td class="act noprint">${ok?`<button class="btn" title="加一个${t}" onclick="ls('${where==='START'?'hidePre':'hideEnd'}',null);addSeg('${where}','',null)">＋</button>`:''}</td></tr>`;
+  const at=w=>parts.filter(([b])=>b.kind==='seg'&&b.s.after===w&&!b.orphan).map(x=>x[1]).join('');
+  const mid=parts.filter(([b])=>!(b.kind==='seg'&&(b.s.after==='START'||b.s.after==='END')&&!b.orphan)).map(x=>x[1]).join('');
+  const body=sec('开场前环节','START')+at('START')+mid+sec('谢幕','END')+at('END');
   const hasSeg=(staff.techsheet||[]).some(r=>r.type==='segment');
   return `<div class="flow tech">${flowTabs()}
   ${ok?'':`<div class="banner">Tech Sheet 需要先更新后台：把 GitHub 上 <code>program/apps-script/Code.gs</code> 贴进 Apps Script，再“管理部署 → 编辑 → 新版本 → 部署”。更新前只能看、不能加 cue 和环节。</div>`}
@@ -596,7 +601,6 @@ function techHtml(){
   ${nPre?`<button class="btn small" onclick="ls('hidePre',ls('hidePre')==='1'?null:'1');render()">${hidePre?`显示开场环节（${nPre}）`:'隐藏开场环节'}</button>`:''}
   ${nEnd?`<button class="btn small" onclick="ls('hideEnd',ls('hideEnd')==='1'?null:'1');render()">${hideEnd?`显示谢幕环节（${nEnd}）`:'隐藏谢幕环节'}</button>`:''}
   ${ok&&(nPre||nEnd)?`<button class="btn small danger" onclick="clearPreEnd()">清空开场 / 谢幕环节</button>`:''}
-  ${ok?`<button class="btn small" onclick="ls('hidePre',null);addSeg('START','',null)">＋ 开场前环节</button>`:''}
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
   <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>Program Title</th><th>Length Piece</th><th>Performers</th><th>Sound Cue</th><th>Sound Notes</th><th>Video Wall</th><th>LX Cue</th><th>(LX) Lighting Notes</th><th>Staging Notes</th><th class="noprint"></th></tr>
