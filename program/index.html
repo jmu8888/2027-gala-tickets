@@ -152,7 +152,6 @@ td.mv{white-space:nowrap;width:1%}td.mv .btn{padding:0 6px}
     <nav id="nav">
       <button data-v="board">布告栏</button>
       <button data-v="submit">提交节目信息</button>
-      <button data-v="flow">演出流程</button>
       <button data-v="manage">演出管理</button>
       <button data-v="promo">宣传材料</button>
     </nav>
@@ -238,16 +237,15 @@ async function loadPub(){pub=await call('getPublic')}
 
 function render(){
   renderWho();
-  const m=$('#main');m.style.maxWidth=view==='flow'?'1640px':'';
+  const m=$('#main');m.style.maxWidth=view==='manage'&&mTab==='演出流程'?'1640px':'';
   if(view==='board')return m.innerHTML=boardHtml();
   if(view==='submit'&&editCode)return renderSubmit();
-  if(!S.key)return m.innerHTML=loginHtml({flow:'演出流程',manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
+  if(!S.key)return m.innerHTML=loginHtml({manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
   if(!staff){m.innerHTML='<div class="empty">加载中…</div>';return loadStaff().then(render)}
-  if(view==='manage')return m.innerHTML=manageHtml();
+  if(view==='manage'){m.innerHTML=manageHtml();return fitAreas()}
   if(view==='submit')return m.innerHTML=`<div class="row"><h1>提交节目信息 · 节目单</h1><span class="spacer"></span><button class="btn small" onclick="editProg()">＋ 新增节目</button></div>
   <p class="sub">点每行开头的“填写/修改”录入或补充该节目的资料。</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
-  if(view==='flow'){m.innerHTML=flowTab==='tech'?techHtml():flowHtml();return fitAreas()}
 }
 function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入密码。</p>
 <form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）"></div>
@@ -334,13 +332,13 @@ function missing(p){
   return m;
 }
 function manageHtml(){
-  const tabs=['总览','节目信息'].concat(staff.teams.filter(t=>t!=='节目组'));
+  const tabs=['总览','节目信息'].concat(...staff.teams.filter(t=>t!=='节目组').map(t=>t==='技术组'?[t,'演出流程']:[t]));
   return `<div class="row"><h1>演出管理 · Production</h1><span class="spacer"></span>
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="importForm()">导入 Google 表单回复</button>
   <button class="btn small" onclick="editProg()">＋ 新增节目</button><a class="btn small" href="${esc(staff.sheetUrl)}" target="_blank">打开数据表</a></div>
   <p class="sub">导演组 · 节目组 · 技术组 · 后勤组。表格里直接修改，离开输入框即自动保存。</p>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${t===mTab}" onclick="mTab='${t}';render()">${t}</button>`).join('')}</div>
-  ${mTab==='总览'?overviewHtml():mTab==='节目信息'?rundownHtml():teamHtml(mTab)}`;
+  ${mTab==='总览'?overviewHtml():mTab==='节目信息'?rundownHtml():mTab==='演出流程'?(flowTab==='tech'?techHtml():flowHtml()):teamHtml(mTab)}`;
 }
 async function refresh(){await Promise.all([loadStaff(),loadPub()]);render();toast('已刷新')}
 async function importForm(){const r=await call('staffImportForm',S.key);toast(`新导入 ${r.imported} 个，更新 ${r.updated||0} 个`);await loadStaff();render()}
@@ -542,8 +540,7 @@ function exportFlow(){
 }
 
 /* ---------- Tech Sheet（按 2026 GMU Tech Sheet 格式） ---------- */
-function flowTabs(){return `<div class="row noprint"><h1>演出流程 · Run of Show</h1></div>
-  <div class="tabs noprint" role="tablist">${[['tech','Tech Sheet（技术流程表）'],['orig','节目时长表']].map(([k,l])=>`<button role="tab" aria-selected="${flowTab===k}" onclick="flowTab='${k}';render()">${l}</button>`).join('')}</div>`}
+function flowTabs(){return `<div class="tabs noprint" role="tablist">${[['tech','Tech Sheet（技术流程表）'],['orig','节目时长表']].map(([k,l])=>`<button role="tab" aria-selected="${flowTab===k}" onclick="flowTab='${k}';render()">${l}</button>`).join('')}</div>`}
 const TCOLS=[['soundCue','c-sc','in'],['soundNotes','c-sn','ta'],['video','c-vw','ta'],['lxCue','c-lx','in'],['lxNotes','c-ln','ta'],['staging','c-st','ta']];
 const bySeq=(a,b)=>(parseFloat(a.seq)||0)-(parseFloat(b.seq)||0);
 function techBlocks(){
@@ -700,7 +697,8 @@ async function exportPromo(){const r=await call('staffExportPromo',S.key);modal(
 {
   const q=Object.fromEntries(new URLSearchParams(location.search));
   if(q.edit){editCode=q.edit;view='submit'}
-  if(q.view&&['board','submit','flow','manage','promo'].includes(q.view))view=q.view;
+  if(q.view==='flow'){view='manage';mTab='演出流程'}
+  if(q.view&&['board','submit','manage','promo'].includes(q.view))view=q.view;
   go(view);
   loadPub().then(()=>{if(view==='board')render()});
 }
