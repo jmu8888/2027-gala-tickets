@@ -110,6 +110,17 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .empty{color:var(--muted);padding:20px;text-align:center}
 .lock{max-width:420px;margin:40px auto;text-align:center}
 @media (max-width:760px){.twocol,.frow{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr}.pgrid .k{border-bottom:0;padding-bottom:0}.who{margin-left:0}}
+/* 演出流程 */
+.flow td,.flow th{vertical-align:middle}
+.flow td.n{font-weight:700;text-align:center;width:44px}
+.flow td.dur{white-space:nowrap;font-variant-numeric:tabular-nums}
+.flow td.dur input{width:76px;min-width:0}
+.flow td.age input{min-width:96px}
+.flow td.cum{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.flow tr.tot td{background:var(--sunk);font-weight:700}
+.flow .pt{display:none}
+.flow td.miss{color:var(--warn);font-style:italic}
+@media print{.flow .pt{display:block;font:900 18px var(--f-display);text-align:center;margin:0 0 8px}.flow td input{border:0;padding:0}.flow .tw{border:0}.flow th{position:static}}
 @media print{header,.noprint,.cp,.tabs,main>.row .btn,main>.sub{display:none!important}body{background:#fff}.promo{break-inside:avoid;border-color:#ccc}}
 </style>
 </head>
@@ -120,6 +131,7 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
     <nav id="nav">
       <button data-v="board">布告栏</button>
       <button data-v="submit">提交节目信息</button>
+      <button data-v="flow">演出流程</button>
       <button data-v="manage">演出管理</button>
       <button data-v="promo">宣传材料</button>
     </nav>
@@ -208,12 +220,13 @@ function render(){
   const m=$('#main');
   if(view==='board')return m.innerHTML=boardHtml();
   if(view==='submit'&&editCode)return renderSubmit();
-  if(!S.key)return m.innerHTML=loginHtml({manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
+  if(!S.key)return m.innerHTML=loginHtml({flow:'演出流程',manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
   if(!staff){m.innerHTML='<div class="empty">加载中…</div>';return loadStaff().then(render)}
   if(view==='manage')return m.innerHTML=manageHtml();
   if(view==='submit')return m.innerHTML=`<div class="row"><h1>提交节目信息 · 节目单</h1><span class="spacer"></span><button class="btn small" onclick="editProg()">＋ 新增节目</button></div>
   <p class="sub">点每行开头的“填写/修改”录入或补充该节目的资料。</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
+  if(view==='flow')return m.innerHTML=flowHtml();
 }
 function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入密码。</p>
 <form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）"></div>
@@ -320,8 +333,8 @@ function overviewHtml(){
 }
 function rundownList(){return staff.programs.filter(p=>p.status!=='未入选')}
 function rundownHtml(){
-  const ps=rundownList(),mins=ps.reduce((a,p)=>a+(parseFloat(p.duration)||0),0);
-  return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins} 分钟</span>`:''}<span class="spacer"></span>
+  const ps=rundownList(),secs=ps.reduce((a,p)=>a+(parseDur(p.duration)||0),0),mins=secs?fmtDur(secs):'';
+  return `<div class="row noprint" style="margin-bottom:12px"><b>共 ${ps.length} 个节目</b>${mins?`<span class="chip">预计 ${mins}</span>`:''}<span class="spacer"></span>
   <button class="btn small" onclick="copyRundown()">复制节目单</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <div class="tw"><table><tr><th class="noprint"></th><th>#</th><th>节目</th><th>类型</th><th>表演者</th><th>负责人</th><th>时长(分)</th></tr>
   ${ps.map((p,i)=>`<tr><td class="noprint"><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td><b>${esc(p.order||i+1)}</b></td><td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
@@ -386,6 +399,59 @@ async function saveProg(ev,id){ev.preventDefault();const o={};[...ev.target.elem
   await call('staffSaveProgram',S.key,id,o,S.by);dlg.close();toast('已保存');await loadStaff();render();loadPub()}
 async function delProg(id){if(!confirm('确定删除这个节目的全部资料？'))return;await call('staffDeleteProgram',S.key,id);dlg.close();await loadStaff();render();loadPub()}
 
+/* ---------- 演出流程（按 2026 Techsheet 第一页格式） ---------- */
+// 时长可填 4'30、4:30、4分30秒 或 4.5（分钟），统一换算成秒
+function parseDur(v){
+  const t=String(v||'').trim();if(!t)return 0;
+  const m=t.match(/^(\d+(?:\.\d+)?)\s*(?:[:'’‘′]|分钟?|min)?\s*(?:(\d{1,2})\s*(?:["“”″]|秒|s|sec)?)?\s*$/i);
+  if(!m)return 0;
+  return m[2]!=null?Math.round(+m[1])*60+ +m[2]:Math.round(+m[1]*60);
+}
+function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),r=s%60;return `${m}′${String(r).padStart(2,'0')}″`}
+function fmtClock(s){const m=Math.floor(s/60),r=s%60;return `${m}:${String(r).padStart(2,'0')}`}
+const AGES=['儿童','青少年','成人','青少年+成人','成人+儿童','全年龄'];
+function flowHtml(){
+  const ps=rundownList();let cum=0,miss=0;
+  const rows=ps.map((p,i)=>{
+    const d=parseDur(p.duration),start=cum;cum+=d;if(!d)miss++;
+    const unit=p.group&&!/^个人|Individual$/i.test(p.group)?p.group:(p.cast||p.group||'').replace(/\n+/g,'，');
+    return `<tr><td class="n">${esc(p.order||i+1)}</td>
+    <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b>${p.titleZh&&p.titleEn?`<span>${esc(p.titleEn)}</span>`:''}</td>
+    <td>${esc((p.type||'').split(/\s*\/\s*/)[0])}</td>
+    <td class="age"><input list="ages" value="${esc(p.ageGroup||'')}" placeholder="待填" onchange="saveFlow('${p.id}','ageGroup',this)"></td>
+    <td style="white-space:pre-wrap">${esc(unit)}</td>
+    <td>${esc(p.leadZh)}${p.leadEn&&!p.leadZh?esc(p.leadEn):''}</td>
+    <td class="dur"><input value="${esc(p.duration||'')}" placeholder="如 4'30" onchange="saveFlow('${p.id}','duration',this)"></td>
+    <td class="cum">${d?fmtClock(start)+' – '+fmtClock(cum):'—'}</td></tr>`}).join('');
+  return `<div class="flow"><div class="row noprint"><h1>演出流程 · Run of Show</h1><span class="spacer"></span>
+  <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportFlow()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
+  <p class="sub noprint">按导演组排定的顺序列出全部入选节目（不含“未入选”），格式同 2026《华府春晚》Techsheet 第一页。演员年龄段和时长可以直接在表里改，离开输入框即自动保存；时长可写 4'30、4:30 或 4.5（分钟）。其它信息请到“演出管理”或节目资料里修改。</p>
+  <div class="pt">2027《华府春晚》演出流程</div>
+  <div class="tiles noprint"><div class="tile"><small>节目数</small><div class="v">${ps.length}</div></div>
+  <div class="tile"><small>预计总时长</small><div class="v">${cum?fmtDur(cum):'—'}</div>${cum?`<small>约 ${(cum/60).toFixed(1)} 分钟</small>`:''}</div>
+  <div class="tile"><small>未填时长</small><div class="v" style="color:${miss?'var(--warn)':'var(--ok)'}">${miss}</div></div></div>
+  <datalist id="ages">${AGES.map(a=>`<option value="${a}">`).join('')}</datalist>
+  <div class="tw"><table><tr><th>#</th><th>名称</th><th>类型</th><th>演员年龄段</th><th>演出单位</th><th>指导老师</th><th>预计时长</th><th>累计时间</th></tr>
+  ${rows||'<tr><td colspan="8" class="empty">暂无节目</td></tr>'}
+  ${ps.length?`<tr class="tot"><td></td><td>合计 ${ps.length} 个节目</td><td colspan="4">${miss?`另有 ${miss} 个节目未填时长`:''}</td><td class="dur">${fmtDur(cum)||'—'}</td><td>${cum?'约 '+(cum/60).toFixed(1)+' 分钟':''}</td></tr>`:''}
+  </table></div></div>`;
+}
+async function saveFlow(id,k,el){
+  await saveCell(id,k,el);
+  const p=staff.programs.find(x=>x.id===id);
+  if(k==='ageGroup'){await loadStaff();if(!(staff.programs.find(x=>x.id===id)||{}).ageGroup&&el.value){toast('演员年龄段未能保存：请先更新 Apps Script（见说明）');p.ageGroup=el.value}}
+  render();
+}
+function exportFlow(){
+  const ps=rundownList(),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';let tot=0;
+  const lines=[['2027《华府春晚》演出流程'],['','名称','类型','演员年龄段','演出单位','指导老师','预计时长','（分）','（秒）']].concat(ps.map((p,i)=>{
+    const d=parseDur(p.duration);tot+=d;
+    return [p.order||i+1,p.titleZh||p.titleEn,(p.type||'').split(/\s*\/\s*/)[0],p.ageGroup||'',p.group||p.cast||'',p.leadZh||p.leadEn||'',p.duration||'',d?Math.floor(d/60):'',d?d%60:'']}));
+  lines.push(['','合计','','','','',fmtDur(tot),Math.floor(tot/60),tot%60]);
+  const blob=new Blob(['\ufeff'+lines.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='2027华府春晚_演出流程.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
 /* ---------- 宣传材料 ---------- */
 function promoHtml(){
   let ps=staff.programs;
@@ -419,7 +485,7 @@ async function exportPromo(){const r=await call('staffExportPromo',S.key);modal(
 {
   const q=Object.fromEntries(new URLSearchParams(location.search));
   if(q.edit){editCode=q.edit;view='submit'}
-  if(q.view&&['board','submit','manage','promo'].includes(q.view))view=q.view;
+  if(q.view&&['board','submit','flow','manage','promo'].includes(q.view))view=q.view;
   go(view);
   loadPub().then(()=>{if(view==='board')render()});
 }

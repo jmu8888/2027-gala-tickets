@@ -19,7 +19,7 @@ const STATUSES = ['已提交', '审核中', '已入选', '待定', '未入选'];
 const SUBMIT_F = ['titleZh', 'titleEn', 'type', 'leadZh', 'leadEn', 'phone', 'email', 'group',
   'castCount', 'cast', 'descZh', 'descEn', 'instrZh', 'instrEn', 'leadsZh', 'leadsEn',
   'groupZh', 'groupEn', 'otherPromo', 'media'];
-const MANAGE_F = ['status', 'published', 'order', 'duration', 'directorNote',
+const MANAGE_F = ['status', 'published', 'order', 'duration', 'ageGroup', 'directorNote',
   'audio', 'mics', 'lighting', 'video', 'props', 'techNote',
   'arrival', 'dressing', 'meals', 'logisticsNote'];
 const PUBLIC_F = ['id', 'titleZh', 'titleEn', 'type', 'leadZh', 'leadEn', 'group', 'castCount', 'cast',
