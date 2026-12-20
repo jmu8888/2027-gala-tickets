@@ -198,7 +198,7 @@ const MAN = { // team → columns [key,label,kind]
   '导演组':[['order','顺序','num'],['duration','时长(分)','text'],['directorNote','导演组备注','area']],
   '节目组':[['leadZh','负责人','text'],['phone','电话','text'],['email','邮箱','text'],['castCount','人数','text'],['_miss','资料缺项','miss']],
   '技术组':[['audio','音频/伴奏','area'],['mics','话筒','text'],['lighting','灯光','area'],['video','视频/LED','area'],['props','道具/布景','area'],['techNote','技术备注','area']],
-  '后勤组':[['arrival','到场时间','text'],['dressing','化妆/候场间','text'],['meals','餐饮人数','text'],['logisticsNote','后勤备注','area']],
+  '后勤组':[['arrival','到场时间','text'],['dressing','化妆/候场间','text'],['meals','餐饮人数（演员+1）','meals'],['logisticsNote','后勤备注','area']],
 };
 
 let view='board', pub=null, staff=null, mTab='总览', flowTab='tech', promoFilter='all', editCode=null;
@@ -342,7 +342,7 @@ function manageHtml(){
   return `<div class="row"><h1>演出管理 · Production</h1><span class="spacer"></span>
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="importForm()">导入 Google 表单回复</button>
   <button class="btn small" onclick="editProg()">＋ 新增节目</button><a class="btn small" href="${esc(staff.sheetUrl)}" target="_blank">打开数据表</a></div>
-  <p class="sub">导演组 · 节目组 · 技术组 · 后勤组。表格里直接修改，离开输入框即自动保存。</p>
+  <p class="sub">表格里直接修改，离开输入框即自动保存。</p>
   <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${t===mTab}" onclick="mTab='${t}';render()">${t}</button>`).join('')}</div>
   ${mTab==='总览'?overviewHtml():mTab==='节目信息'?rundownHtml():mTab==='演出流程'?(flowTab==='tech'?techHtml():flowHtml()):teamHtml(mTab)}`;
 }
@@ -383,6 +383,7 @@ function cell(p,[k,lab,kind]){
   if(kind==='status')return `<select ${on}>${staff.statuses.map(s=>`<option ${s===p[k]?'selected':''}>${s}</option>`).join('')}</select>`;
   if(kind==='bool')return `<input type="checkbox" style="width:auto;min-width:0" ${p[k]==='TRUE'?'checked':''} onchange="saveCell('${p.id}','${k}',this)">`;
   if(kind==='area')return `<textarea ${on}>${v}</textarea>`;
+  if(kind==='meals'){const n=parseInt(p.castCount);return n?`<b>${n+1}</b>`:'<span class="chip warn">缺演员人数</span>'}
   if(kind==='miss')return missing(p).map(x=>`<span class="chip warn">${x}</span>`).join(' ')||'<span class="chip ok">齐全</span>';
   return `<input ${kind==='num'?'type="number" step="any" style="width:64px;min-width:0"':''} value="${v}" ${on}>`;
 }
@@ -395,7 +396,8 @@ async function saveCell(id,k,el){
 function teamHtml(t){
   const cols=MAN[t],ps=staff.programs;
   const tasks=staff.tasks.filter(x=>x.team===t),mem=staff.members.filter(x=>x.team===t);
-  return `<div class="tw" style="margin-bottom:18px"><table><tr><th></th><th>${t==='导演组'?'':'#'}</th><th>节目</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>
+  const meals=t==='后勤组'?rundownList().reduce((a,p)=>a+((parseInt(p.castCount)||0)?parseInt(p.castCount)+1:0),0):0;
+  return `${t==='后勤组'?`<div class="row" style="margin-bottom:10px"><span class="chip gold">餐饮合计 ${meals} 人（入选节目，每个节目 演员人数+1）</span></div>`:''}<div class="tw" style="margin-bottom:18px"><table><tr><th></th><th>${t==='导演组'?'':'#'}</th><th>节目</th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr>
   ${ps.map((p,i)=>`<tr><td><button class="btn small" onclick="editProg('${p.id}')">填写/修改</button></td><td>${t==='导演组'?`<button class="btn small" onclick="move(${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn small" onclick="move(${i},1)" ${i<ps.length-1?'':'disabled'}>↓</button>`:esc(p.order||'')}</td>
   <td class="t"><b>${esc(p.titleZh||p.titleEn)}</b><span>${esc(p.type.split(/\s*\/\s*/)[0])} · ${esc(p.group)}</span></td>${cols.map(c=>`<td>${cell(p,c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+3}" class="empty">暂无节目</td></tr>`}
   </table></div>
