@@ -128,11 +128,11 @@ dialog::backdrop{background:rgba(20,10,10,.45)}
 .tech td.n{font-weight:700;text-align:center}
 .tech td input,.tech td textarea{min-width:0;padding:2px 4px}
 .tech td textarea{min-height:26px;min-width:0;resize:vertical;overflow:hidden}
-.tech td.c-ord{width:130px}.tech td.c-ttl{min-width:190px}.tech td.c-len{width:70px}.tech td.c-perf{width:58px}
+.tech td.c-ord{width:50px}.tech td.c-ttl{min-width:190px}.tech td.c-len{width:70px}.tech td.c-perf{width:58px}
 .tech td.c-sc{width:70px}.tech td.c-sn{min-width:140px}.tech td.c-vw{width:110px}.tech td.c-lx{width:64px}.tech td.c-ln{min-width:220px}.tech td.c-st{min-width:170px}
 .tech td.act{width:1%;white-space:nowrap}
 .tech td.act .btn{padding:0 7px;font-size:12px;margin:1px}
-.tech .en input{color:var(--muted);font-size:12px}
+.tech .en input,.tech .en textarea{color:var(--muted);font-size:12px}
 .tech .ro{color:var(--muted);font-size:12px}
 td.mv{white-space:nowrap;width:1%}td.mv .btn{padding:0 6px}
 .rd tr.grp td{background:#faf6ef;border-top:2px solid #cfc6c3}.rd tr.mrow td.t{padding-left:22px}
@@ -577,8 +577,8 @@ function techHtml(){
      :isP?`<td class="n c-ord bc">${esc(p.order||b.i+1)}</td>
       <td class="c-ttl bc"><b>${esc(p.titleZh||p.titleEn)}</b><div class="en">${pin(p.id,'titleEn',p.titleEn,'English title')}</div></td>
       <td class="c-len bc">${pin(p.id,'duration',p.duration,'时长')}</td><td class="c-perf bc">${pin(p.id,'castCount',p.castCount,'人数')}</td>`
-     :`<td class="c-ord bc">${b.orphan?'<span class="chip warn">原节目已移除</span>':''}${tta(x.id,'titleEn',x.titleEn,'如 MC')}</td>
-      <td class="c-ttl bc">${tta(x.id,'titleZh',x.titleZh,'中文名称，如 主持串场')}</td>
+     :`<td class="c-ord bc">${b.orphan?'<span class="chip warn">原节目已移除</span>':''}</td>
+      <td class="c-ttl bc">${tin(x.id,'titleZh',x.titleZh,'中文名称，如 主持串场')}<div class="en">${tin(x.id,'titleEn',x.titleEn,'English，如 MC')}</div></td>
       <td class="c-len bc">${tin(x.id,'length',x.length,'')}</td><td class="c-perf bc">${tin(x.id,'performers',x.performers,'')}</td>`);
     const empty=`<td class="mv noprint"></td><td colspan="4" class="bc"></td>`;
     const act=`<td class="act noprint">${ok?`<button class="btn" title="加 cue / 主持串场 / 环节" onclick="blockMenu('${b.id}')">＋</button>`:''}</td>`;
