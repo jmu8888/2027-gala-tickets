@@ -564,7 +564,8 @@ const pin=(id,k,v,ph)=>`<input value="${esc(v)}" placeholder="${ph||''}" onchang
 function techHtml(){
   const ok=!!staff.techsheet,bl=techBlocks();let tot=0,miss=0;
   const nP=bl.filter(b=>b.kind==='prog').length,nPre=bl.filter(b=>b.kind==='seg'&&b.s.after==='START').length,hidePre=ls('hidePre')==='1';
-  const body=bl.filter(b=>!(hidePre&&b.kind==='seg'&&b.s.after==='START')).map(b=>{
+  const nEnd=bl.filter(b=>b.kind==='seg'&&b.s.after==='END').length,hideEnd=ls('hideEnd')==='1';
+  const body=bl.filter(b=>!(b.kind==='seg'&&((hidePre&&b.s.after==='START')||(hideEnd&&b.s.after==='END')))).map(b=>{
     const isP=b.kind==='prog',p=b.p,x=b.s;
     const len=isP?p.duration:x.length,d=isP?secOf(p):parseDur(len);tot+=d;if(isP&&missOf(p))miss++;
     const head=(isP?arrows(b.i,nP):'<td class="mv noprint"></td>')+(isP&&p._grp?`<td class="n c-ord bc">${esc(p.order)}</td>
@@ -592,6 +593,7 @@ function techHtml(){
   <span class="chip">总长 ${tot?fmtDur(tot):'—'}</span>${miss?`<span class="chip warn">${miss} 个节目未填时长</span>`:''}<span class="spacer"></span>
   ${ok&&!hasSeg?`<button class="btn small primary" onclick="seedTech()">套用 2026 开场 / 谢幕环节</button>`:''}
   ${nPre?`<button class="btn small" onclick="ls('hidePre',ls('hidePre')==='1'?null:'1');render()">${hidePre?`显示开场环节（${nPre}）`:'隐藏开场环节'}</button>`:''}
+  ${nEnd?`<button class="btn small" onclick="ls('hideEnd',ls('hideEnd')==='1'?null:'1');render()">${hideEnd?`显示谢幕环节（${nEnd}）`:'隐藏谢幕环节'}</button>`:''}
   ${ok?`<button class="btn small" onclick="ls('hidePre',null);addSeg('START','',null)">＋ 开场前环节</button>`:''}
   <button class="btn small" onclick="refresh()">刷新</button><button class="btn small" onclick="exportTech()">下载 Excel (CSV)</button><button class="btn small" onclick="print()">打印 / 存 PDF</button></div>
   <div class="pt">2027 Spring Festival Gala Tech Sheet（GMU Center for the Arts）</div>
