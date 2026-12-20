@@ -86,7 +86,7 @@ function setup() {
     props.setProperty('STAFF_KEY', 'cw' + Utilities.getUuid().replace(/-/g, '').slice(0, 8));
   }
   Logger.log('数据表 Sheet: ' + ss.getUrl());
-  Logger.log('工作人员口令 Staff key: ' + staffKey_() + '（可在 项目设置 → 脚本属性 STAFF_KEY 修改）');
+  Logger.log('演出管理密码: ' + staffKey_() + '（项目设置 → 脚本属性 STAFF_KEY）；提交节目信息密码：脚本属性 SUBMIT_KEY');
 }
 
 /* ---------------- 公开接口 ---------------- */
@@ -131,21 +131,23 @@ function getMine(editCode) {
 
 /* ---------------- 工作人员接口 ---------------- */
 
-function staffCheck(key) { return !!staffKey_() && key === staffKey_(); }
+// 两级密码：STAFF_KEY = 演出管理（全部权限）；SUBMIT_KEY = 提交节目信息（只能看节目单、填写/修改节目资料、调顺序）
+function staffCheck(key) { return level_(key) || false; }
 
 function staffData(key) {
-  auth_(key);
+  const lv = authAny_(key);
   const progs = rows_('programs').map(function (p) { const o = Object.assign({}, p); delete o.editCode; return o; });
   sortPrograms_(progs);
   return {
-    programs: progs, notices: sortNotices_(rows_('notices')), tasks: rows_('tasks'), members: rows_('members'), techsheet: rows_('techsheet'),
-    teams: TEAMS, statuses: STATUSES, sheetUrl: ss_().getUrl()
+    programs: progs, notices: sortNotices_(rows_('notices')), level: lv, techsheet: rows_('techsheet'),
+    tasks: lv === 'manage' ? rows_('tasks') : [], members: lv === 'manage' ? rows_('members') : [],
+    teams: TEAMS, statuses: STATUSES, sheetUrl: lv === 'manage' ? ss_().getUrl() : ''
   };
 }
 
 function staffSaveProgram(key, id, patch, by) {
-  auth_(key);
-  const allowed = SUBMIT_F.concat(MANAGE_F), clean = {};
+  const lv = authAny_(key);
+  const allowed = lv === 'manage' ? SUBMIT_F.concat(MANAGE_F) : SUBMIT_F.concat(['order']), clean = {};
   Object.keys(patch || {}).forEach(function (k) { if (allowed.indexOf(k) >= 0) clean[k] = clean_(patch[k], 5000); });
   clean.updatedAt = now_(); clean.updatedBy = clean_(by, 40) || '工作人员';
   return withLock_(function () {
@@ -347,7 +349,15 @@ function withLock_(fn) {
 }
 
 function staffKey_() { return CONFIG.STAFF_KEY || PropertiesService.getScriptProperties().getProperty('STAFF_KEY') || ''; }
-function auth_(key) { if (!staffKey_() || key !== staffKey_()) throw new Error('口令错误 / Wrong staff key'); }
+function submitKey_() { return PropertiesService.getScriptProperties().getProperty('SUBMIT_KEY') || ''; }
+function level_(key) {
+  key = String(key || '');
+  if (staffKey_() && key === staffKey_()) return 'manage';
+  if (submitKey_() && key === submitKey_()) return 'submit';
+  return '';
+}
+function auth_(key) { if (level_(key) !== 'manage') throw new Error('需要演出管理密码 / Manager password required'); }
+function authAny_(key) { const lv = level_(key); if (!lv) throw new Error('口令错误 / Wrong password'); return lv; }
 function id_() { return Utilities.getUuid().slice(0, 8); }
 function now_() { return Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy-MM-dd HH:mm'); }
 function truthy_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }

@@ -201,7 +201,8 @@ const MAN = { // team → columns [key,label,kind]
 };
 
 let view='board', pub=null, staff=null, mTab='总览', flowTab='tech', promoFilter='all', editCode=null;
-const S = {get key(){return ls('key')}, get by(){return ls('by')}};
+const S = {get key(){return ls('key')}, get by(){return ls('by')}, get lvl(){return ls('lvl')||'manage'}};
+const MGR_VIEWS=['manage','promo'];
 function ls(k,v){try{if(v===undefined)return localStorage.getItem('hfcw_'+k)||'';if(v===null)localStorage.removeItem('hfcw_'+k);else localStorage.setItem('hfcw_'+k,v)}catch(e){return ''}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -225,14 +226,17 @@ function go(v){view=v;document.querySelectorAll('#nav button').forEach(b=>b.setA
 function renderWho(){
   $('#who').innerHTML=S.key?`工作人员：${esc(S.by||'')} <button class="btn small" onclick="logout()">退出</button>`:`<button class="btn small" onclick="go('manage')">登录</button>`;
 }
-function logout(){ls('key',null);ls('by',null);staff=null;renderWho();render()}
+function logout(){ls('key',null);ls('by',null);ls('lvl',null);staff=null;renderWho();render()}
 async function login(ev){
   ev.preventDefault();const f=ev.target;const key=f.key.value.trim(),by=f.by.value.trim();
   if(!by){toast('请填写您的名字');return}
-  if(!await call('staffCheck',key)){toast('密码错误');return}
-  ls('key',key);ls('by',by);renderWho();await loadStaff();render();
+  const r=await call('staffCheck',key);
+  if(!r){toast('密码错误');return}
+  const lvl=r===true?'manage':r;
+  if(MGR_VIEWS.includes(view)&&lvl!=='manage'){toast('这是提交节目信息的密码，演出管理需要另一个密码');return}
+  ls('key',key);ls('by',by);ls('lvl',lvl);staff=null;renderWho();await loadStaff();render();
 }
-async function loadStaff(){staff=await call('staffData',S.key)}
+async function loadStaff(){staff=await call('staffData',S.key);if(staff.level)ls('lvl',staff.level)}
 async function loadPub(){pub=await call('getPublic')}
 
 function render(){
@@ -240,6 +244,7 @@ function render(){
   const m=$('#main');m.style.maxWidth=view==='manage'&&mTab==='演出流程'?'1640px':'';
   if(view==='board')return m.innerHTML=boardHtml();
   if(view==='submit'&&editCode)return renderSubmit();
+  if(S.key&&MGR_VIEWS.includes(view)&&S.lvl!=='manage')return m.innerHTML=loginHtml({manage:'演出管理',promo:'宣传材料'}[view],1);
   if(!S.key)return m.innerHTML=loginHtml({manage:'演出管理',promo:'宣传材料',submit:'提交节目信息 · 节目单'}[view]);
   if(!staff){m.innerHTML='<div class="empty">加载中…</div>';return loadStaff().then(render)}
   if(view==='manage'){m.innerHTML=manageHtml();return fitAreas()}
@@ -247,7 +252,7 @@ function render(){
   <p class="sub">点每行开头的“填写/修改”录入或补充该节目的资料。</p>${rundownHtml()}`;
   if(view==='promo')return m.innerHTML=promoHtml();
 }
-function loginHtml(t){return `<div class="panel lock"><h2>${t}</h2><p class="sub">此部分供导演组、节目组、技术组、后勤组工作人员使用，请输入密码。</p>
+function loginHtml(t,upgrade){const mgr=MGR_VIEWS.includes(view);return `<div class="panel lock"><h2>${t}</h2><p class="sub">${upgrade?'您当前用的是提交节目信息的密码。':''}${mgr?'此部分供导演组使用，请输入<b>演出管理密码</b>。':'此部分供节目组、导演组工作人员使用，请输入<b>提交节目信息密码</b>（演出管理密码也可以）。'}</p>
 <form onsubmit="login(event)"><div class="f"><input class="input" name="by" placeholder="您的名字（记录修改人）"></div>
 <div class="f"><input class="input" name="key" type="password" placeholder="输入密码"></div><button class="btn primary">登录</button></form></div>`}
 
@@ -486,7 +491,7 @@ async function moveFlow(i,d){
   render();
   try{
     for(const [p,o] of plan)await call('staffSaveProgram',S.key,p.id,{order:o},S.by);
-    if(ts.length)await techCall(ts);
+    if(ts.length&&S.lvl==='manage')await techCall(ts);
     toast('顺序已保存');loadPub();render();
   }catch(e){await loadStaff();render()}
 }
