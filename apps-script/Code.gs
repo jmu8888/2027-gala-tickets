@@ -1,18 +1,20 @@
 /**
- * 2027《华府春晚》售票后台 — Google Sheets + Apps Script (+ PayPal)
+ * 2027《华府春晚》售票后台 — Google Sheets + Apps Script
  *
  * 网页放在 GitHub Pages；座位状态和售票记录存在这个脚本绑定的 Google 表格里。
- *
- * 付款方式 Payment methods:
- *   PayPal   – 买家在网页上用 PayPal 付款；PayPal 确认收款后，订单自动改为「已付款」，座位售出，并发确认邮件。
- *              未完成付款的订单为「待付款」，座位保留 30 分钟后自动释放。
- *              （需要在 Script Properties 填入 PayPal API 密钥，见 SETUP.md；没填时，PayPal 订单按「已预订」处理，由售票组人工核对。）
- *   现金 / 支票 / 其它 – 订单为「已预订」，座位保留；买家等候售票组联系，或打电话。
- *              售票组收款后在表格里改为「已付款」；改为「已取消」则座位放回可售。
+ * 网页上不做在线支付。流程：
+ *   1. 买家在网页选座、填信息、选付款方式（现金 / 支票 / PayPal 转账 / 其它），提交后订单为「已预订」，
+ *      座位保留 2 小时（「保留至」一列），买家收到订座确认邮件（含付款截止时间、付款方式、订单号）。
+ *   2. 现金 / 支票 / PayPal 转账（到 Ticket@cccaa.org，备注订单号）/ 其它：售票组核对收款后，把「状态」改为「已付款」：座位售出，系统自动发「取票通知」邮件（含座位号）。
+ *   3. 2 小时内未付款：订单自动改为「已过期」，座位放回可售，买家收到过期通知。
+ *      售票组如需多给时间，可改「保留至」，或用表格菜单「售票」→「选中订单延长保留」。
+ *      过期后才收到付款：选中该行用菜单「延长保留」恢复（座位已被别人订走会提示），再改为「已付款」；
+ *      直接改「已付款」时如座位已被别人订走，取票通知不会发出并标红，由售票组退款或换座。
+ *   4. 改为「已取消」：座位放回可售。
  *
  * Tabs created by setup():
- *   orders  – one row per order. Seats in every order that is not 已取消 are taken.
- *             You can also type rows here by hand for box-office, cast or sponsor sales.
+ *   orders  – one row per order. Seats of 已付款 orders, and of 已预订 orders still inside their hold, are taken.
+ *             You can also type rows here by hand for box-office, cast or sponsor sales (status 已付款).
  *   blocked – extra seats to take off sale (sponsor or cast blocks). One seat id per row, e.g. "H-20".
  *   summary – live totals (formulas)
  */
@@ -24,17 +26,17 @@ const CONFIG = {
   EVENT_LINE: '2027年2月7日（周日）18:30 开演 Show 6:30 PM · GMU Center for the Arts Concert Hall · 4373 Mason Pond Dr, Fairfax, VA',
   MAX_SEATS: 20,
   GROUP_MIN: 10, GROUP_DISCOUNT: 0.20,  // 10+ seats: 20% off
-  SEND_EMAIL: true,
+  HOLD_HOURS: 2,                        // unpaid bookings release their seats after this long
   PAYPAL_ACCOUNT: 'Ticket@cccaa.org',
   CONTACT: '余本智 202-271-2310',
-  PAYPAL_HOLD_MIN: 30,                  // unpaid PayPal orders release their seats after this many minutes
-  PAYPAL_ENV: 'live',                   // 'sandbox' while testing with PayPal sandbox keys
+  PICKUP: '演出当天凭此邮件或订单号，到剧院大厅票务台取票。On show day, bring this email or your order number to the ticket desk in the theater lobby to pick up your tickets.',
+  SEND_EMAIL: true,
   TZ: 'America/New_York',
 };
-// PayPal API keys go in Project Settings → Script Properties: PAYPAL_CLIENT_ID and PAYPAL_SECRET (see SETUP.md).
 
-const ST = { pending: '待付款', reserved: '已预订', paid: '已付款', cancelled: '已取消' };
-const METHODS = ['现金 Cash', '支票 Check', 'PayPal', '其它 Other'];
+const ST = { reserved: '已预订', paid: '已付款', cancelled: '已取消', expired: '已过期', pending: '待付款' /* old rows */ };
+const METHODS = ['现金 Cash', '支票 Check', 'PayPal 转账 PayPal transfer', '其它 Other'];
+const isPayPal_ = m => String(m).indexOf('PayPal') === 0;
 
 /* ------------ seat layout: keep in sync with index.html ------------ */
 const ORCH = [['A',[[1,4,30],[5,20,50],[21,24,30]]],['B',[[1,5,30],[6,21,50],[22,26,30]]],['C',[[1,5,30],[6,21,50],[22,26,30]]],
@@ -58,20 +60,21 @@ function catalog_() {
   return c;
 }
 
-// New columns only ever go at the end, so older rows keep lining up.
+// New columns only ever go at the end, so existing rows keep lining up.
 const COLS = {
-  orders: ['orderNo', 'status', 'createdAt', 'name', 'email', 'phone', 'payMethod', 'seats', 'count', 'subtotal', 'discount', 'total', 'note', 'source', 'paypalOrder', 'paidAt', 'createdMs'],
+  orders: ['orderNo', 'status', 'createdAt', 'name', 'email', 'phone', 'payMethod', 'seats', 'count', 'subtotal', 'discount', 'total', 'note', 'source', 'paypalTxn', 'paidAt', 'createdMs', 'holdUntil', 'notifiedAt'],
   blocked: ['seat', 'reason'],
 };
 const HEAD = {
-  orders: ['订单号 orderNo', '状态 status', '下单时间 createdAt', '姓名 name', '邮箱 email', '电话 phone', '付款方式 payMethod', '座位 seats', '张数 count', '原价 subtotal', '折扣 discount', '应付 total', '备注 note', '来源 source', 'PayPal 单号', '付款时间 paidAt', '(系统 system)'],
+  orders: ['订单号 orderNo', '状态 status', '下单时间 createdAt', '姓名 name', '邮箱 email', '电话 phone', '付款方式 payMethod', '座位 seats', '张数 count', '原价 subtotal', '折扣 discount', '应付 total', '备注 note', '来源 source', 'PayPal 交易号（可填）txn', '付款时间 paidAt', '(系统 system)', '保留至 holdUntil', '取票通知 notifiedAt'],
   blocked: ['座位 seat', '原因 reason'],
 };
+const C = name => COLS.orders.indexOf(name) + 1; // 1-based column number in orders
 
 /* ---------------- HTTP ---------------- */
 
-// GET                → {taken, paypalClientId, paypalEnv, contact, paypalAccount}
-// GET ?order=&email= → that order, for the e-ticket view
+// GET                → {taken, sold, contact, paypalAccount, holdHours, methods}
+// GET ?order=&email= → that order
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
@@ -79,25 +82,20 @@ function doGet(e) {
       const o = rows_('orders').find(r => r.orderNo === p.order && String(r.email).toLowerCase() === String(p.email || '').toLowerCase());
       return json_(o ? { ok: true, order: public_(o) } : { ok: false, error: '找不到订单 Order not found' });
     }
-    return json_({ ok: true, taken: taken_(), paypalClientId: paypalOn_() ? prop_('PAYPAL_CLIENT_ID') : '', paypalEnv: CONFIG.PAYPAL_ENV, contact: CONFIG.CONTACT, paypalAccount: CONFIG.PAYPAL_ACCOUNT });
+    const t = seatStatus_();
+    return json_({ ok: true, taken: t.taken, sold: t.sold, contact: CONFIG.CONTACT, paypalAccount: CONFIG.PAYPAL_ACCOUNT, holdHours: CONFIG.HOLD_HOURS, methods: METHODS });
   } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
 }
 
-// The page posts text/plain JSON (no CORS preflight): {action, ...}
+// The page posts text/plain JSON (no CORS preflight): {action:'order', seats, name, email, phone, payMethod, note}
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.website) return json_({ ok: false, error: 'rejected' }); // bot trap field
-    lock.waitLock(25000); // one change at a time: no double-booking
-    expire_();
-    let out;
-    switch (req.action) {
-      case 'order': out = order_(req); break;
-      case 'ppCreate': out = ppCreate_(String(req.orderNo || ''), String(req.email || '')); break;
-      case 'ppCapture': out = ppCapture_(String(req.orderNo || ''), String(req.email || ''), String(req.paypalOrder || '')); break;
-      default: throw new Error('unknown action');
-    }
+    if (req.action !== 'order') throw new Error('unknown action');
+    lock.waitLock(25000); // one booking at a time: no double-booking
+    const out = order_(req);
     SpreadsheetApp.flush();
     return json_({ ok: true, ...out });
   } catch (err) {
@@ -107,35 +105,32 @@ function doPost(e) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-/* ---------------- core ---------------- */
+/* ---------------- seat status ---------------- */
 
-/** Seats nobody else can order: seats of every order that is not cancelled or an expired PayPal attempt, plus the blocked tab. */
-function taken_() {
-  const out = [];
-  rows_('orders').forEach(o => { if (holds_(o)) out.push(...seatList_(o.seats)); });
-  rows_('blocked').forEach(b => out.push(String(b.seat).trim().toUpperCase()));
-  return Array.from(new Set(out.filter(Boolean)));
-}
-function holds_(o) {
-  const s = String(o.status);
-  if (s.indexOf(ST.cancelled) >= 0) return false;
-  if (s === ST.pending && isExpired_(o)) return false;
-  return true;
-}
-function isExpired_(o) { return Number(o.createdMs) > 0 && Date.now() - Number(o.createdMs) > CONFIG.PAYPAL_HOLD_MIN * 60000; }
-
-/** Marks unpaid PayPal orders past the hold time as cancelled. */
-function expire_() {
-  const sh = sheet_('orders'), v = sh.getDataRange().getValues();
-  const iS = COLS.orders.indexOf('status'), iN = COLS.orders.indexOf('note');
-  for (let r = 1; r < v.length; r++) {
-    const o = obj_(COLS.orders, v[r]);
-    if (o.status === ST.pending && isExpired_(o)) {
-      sh.getRange(r + 1, iS + 1).setValue(ST.cancelled);
-      sh.getRange(r + 1, iN + 1).setValue((o.note ? o.note + ' | ' : '') + 'PayPal 未在 ' + CONFIG.PAYPAL_HOLD_MIN + ' 分钟内付款，自动取消');
-    }
+/** Does this order hold its seats right now? */
+function holds_(o, now) {
+  const s = String(o.status).trim();
+  if (s === ST.paid) return true;
+  if (s === ST.reserved || s === ST.pending) {
+    const until = holdMs_(o);
+    return !until || until > (now || Date.now()); // rows without a hold time (older or hand-typed) keep their seats
   }
+  return false; // 已取消, 已过期
 }
+function holdMs_(o) { const v = o.holdUntil; if (v instanceof Date) return v.getTime(); const n = Date.parse(v); return isNaN(n) ? 0 : n; }
+
+function seatStatus_() {
+  const sold = [], held = [], now = Date.now();
+  rows_('orders').forEach(o => {
+    if (!holds_(o, now)) return;
+    (String(o.status).trim() === ST.paid ? sold : held).push(...seatList_(o.seats));
+  });
+  rows_('blocked').forEach(b => sold.push(String(b.seat).trim().toUpperCase()));
+  const s = Array.from(new Set(sold.filter(Boolean)));
+  return { sold: s, taken: Array.from(new Set(s.concat(held.filter(Boolean)))) };
+}
+
+/* ---------------- booking ---------------- */
 
 function order_(req) {
   const name = clean_(req.name, 80), email = clean_(req.email, 120), phone = clean_(req.phone, 40);
@@ -148,142 +143,173 @@ function order_(req) {
   if (seats.length > CONFIG.MAX_SEATS) throw new Error('每单最多 ' + CONFIG.MAX_SEATS + ' 张 Max ' + CONFIG.MAX_SEATS + ' seats per order');
   const bad = seats.filter(s => !cat[s]);
   if (bad.length) throw Object.assign(new Error('这些座位不出售 Not for sale'), { conflicts: bad });
-  const taken = new Set(taken_());
+  const taken = new Set(seatStatus_().taken);
   const conflicts = seats.filter(s => taken.has(s));
   if (conflicts.length) throw Object.assign(new Error('座位刚被别人订走 Some seats were just taken'), { conflicts });
 
   const sub = seats.reduce((a, s) => a + cat[s].p, 0);
   const disc = seats.length >= CONFIG.GROUP_MIN ? Math.round(sub * CONFIG.GROUP_DISCOUNT * 100) / 100 : 0;
-  const online = method === 'PayPal' && paypalOn_();
+  const now = new Date();
   const o = {
     orderNo: 'HF27-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(),
-    status: online ? ST.pending : ST.reserved, createdAt: now_(), name, email, phone,
+    status: ST.reserved, createdAt: fmt_(now), name, email, phone,
     payMethod: method, seats: seats.join(' '), count: seats.length,
     subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100, note: clean_(req.note, 300), source: 'web',
-    paypalOrder: '', paidAt: '', createdMs: online ? Date.now() : '',
+    paypalTxn: '', paidAt: '', createdMs: now.getTime(),
+    holdUntil: new Date(now.getTime() + CONFIG.HOLD_HOURS * 3600000), notifiedAt: '',
   };
-  sheet_('orders').appendRow(COLS.orders.map(k => o[k]));
-  if (!online && CONFIG.SEND_EMAIL) { try { mail_(o, cat); } catch (e) { console.warn('email failed', e); } }
+  const sh = sheet_('orders');
+  sh.appendRow(COLS.orders.map(k => o[k]));
+  sh.getRange(sh.getLastRow(), C('holdUntil')).setNumberFormat('yyyy-mm-dd hh:mm');
+  if (CONFIG.SEND_EMAIL) { try { mailBooked_(o, cat); } catch (e) { console.warn('email failed', e); } }
   return { order: public_(o) };
 }
 
-/* ---------------- PayPal ---------------- */
+/* ---------------- staff side: triggers and menu ---------------- */
 
-function ppCreate_(orderNo, email) {
-  const { row, o } = find_(orderNo, email);
-  if (o.status === ST.paid) return { order: public_(o) };
-  if (o.status !== ST.pending) throw new Error('订单已过期或已取消，请重新选座。This booking expired; please pick seats again.');
-  const pp = paypal_('post', '/v2/checkout/orders', {
-    intent: 'CAPTURE',
-    purchase_units: [{
-      reference_id: o.orderNo, custom_id: o.orderNo,
-      description: ('2027华府春晚门票 ' + o.count + ' 张 · ' + o.orderNo).slice(0, 127),
-      amount: { currency_code: 'USD', value: Number(o.total).toFixed(2) },
-    }],
-    application_context: { brand_name: '2027华府春晚', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW' },
-  });
-  o.paypalOrder = pp.id; save_(row, o);
-  return { paypalOrder: pp.id };
+/** Every 10 minutes (set up by setup()): expire unpaid bookings, send any pickup notices not yet sent. */
+function sweep() {
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    expire_(); notifyPaid_();
+  } finally { lock.releaseLock(); }
 }
 
-/** Captures the money on the server, checks PayPal says COMPLETED for the right amount, then sells the seats. */
-function ppCapture_(orderNo, email, ppId) {
-  const { row, o } = find_(orderNo, email);
-  if (o.status === ST.paid) return { order: public_(o) };
-  if (o.status !== ST.pending) throw new Error('订单已过期或已取消，未扣款。This booking expired; you were not charged.');
-  if (!ppId || ppId !== o.paypalOrder) throw new Error('PayPal 单号不符 PayPal order mismatch');
-  const res = paypal_('post', '/v2/checkout/orders/' + encodeURIComponent(ppId) + '/capture', {});
-  const unit = (res.purchase_units || [])[0] || {};
-  const cap = ((unit.payments || {}).captures || [])[0] || {};
-  const amountOk = cap.amount && cap.amount.currency_code === 'USD' && Math.abs(Number(cap.amount.value) - Number(o.total)) < 0.005;
-  if (res.status !== 'COMPLETED' || cap.status !== 'COMPLETED' || !amountOk) {
-    o.note = (o.note ? o.note + ' | ' : '') + 'PayPal 状态 ' + res.status + '/' + cap.status + '，请人工核对';
-    save_(row, o);
-    throw new Error('PayPal 尚未确认收款，请稍后或联系售票组 ' + CONFIG.CONTACT);
+/** Installable on-edit trigger on the Sheet: a status changed to 已付款 sends the pickup notice right away. */
+function onSheetEdit(e) {
+  try {
+    if (!e || !e.range || e.range.getSheet().getName() !== 'orders') return;
+    const c1 = e.range.getColumn(), c2 = c1 + e.range.getNumColumns() - 1;
+    if (C('status') < c1 || C('status') > c2) return;
+    withLock_(notifyPaid_);
+  } catch (err) { console.warn(err); }
+}
+
+function onSheetOpen() {
+  SpreadsheetApp.getUi().createMenu('售票 Tickets')
+    .addItem('立即发送取票通知（已付款）Send pickup emails now', 'menuNotify')
+    .addItem('选中订单延长保留 ' + CONFIG.HOLD_HOURS + ' 小时 Extend hold for selected rows', 'menuExtend')
+    .addItem('立即释放超时订座 Release expired bookings now', 'menuExpire')
+    .addToUi();
+}
+function menuNotify() { const n = withLock_(notifyPaid_); SpreadsheetApp.getActive().toast('已发送 ' + n + ' 封取票通知 Sent ' + n + ' pickup email(s)'); }
+function menuExpire() { const n = withLock_(expire_); SpreadsheetApp.getActive().toast('已释放 ' + n + ' 个超时订单 Released ' + n + ' booking(s)'); }
+function menuExtend() {
+  const sh = SpreadsheetApp.getActiveSheet();
+  if (sh.getName() !== 'orders') { SpreadsheetApp.getUi().alert('请先在 orders 表里选中要延长的订单行。Select rows in the orders tab first.'); return; }
+  const r = sh.getActiveRange(), until = new Date(Date.now() + CONFIG.HOLD_HOURS * 3600000);
+  const n = withLock_(() => {
+    const taken = new Set(seatStatus_().taken);
+    let k = 0, clash = [];
+    for (let row = Math.max(2, r.getRow()); row <= r.getLastRow(); row++) {
+      const st = String(sh.getRange(row, C('status')).getValue()).trim();
+      if (st !== ST.reserved && st !== ST.expired) continue;
+      if (st === ST.expired) {
+        const lost = seatList_(sh.getRange(row, C('seats')).getValue()).filter(s => taken.has(s));
+        if (lost.length) { clash.push(sh.getRange(row, 1).getValue() + ': ' + lost.join(' ')); continue; }
+        sh.getRange(row, C('status')).setValue(ST.reserved);
+      }
+      sh.getRange(row, C('holdUntil')).setValue(until).setNumberFormat('yyyy-mm-dd hh:mm');
+      k++;
+    }
+    if (clash.length) SpreadsheetApp.getUi().alert('这些已过期订单的座位已被别人订走，未恢复 Seats already taken, not restored:\n' + clash.join('\n'));
+    return k;
+  });
+  SpreadsheetApp.getActive().toast('已延长 ' + n + ' 个订单至 ' + fmt_(until) + ' Extended ' + n + ' booking(s)');
+}
+function withLock_(fn) { const lock = LockService.getScriptLock(); lock.waitLock(25000); try { return fn(); } finally { lock.releaseLock(); } }
+
+/** 已预订 rows past their hold time become 已过期; their seats go back on sale. Returns how many. */
+function expire_() {
+  const sh = sheet_('orders'), v = sh.getDataRange().getValues(), now = Date.now(), cat = catalog_();
+  let n = 0;
+  for (let i = 1; i < v.length; i++) {
+    const o = obj_(COLS.orders, v[i]), st = String(o.status).trim();
+    if ((st !== ST.reserved && st !== ST.pending) || !holdMs_(o) || holdMs_(o) > now) continue;
+    sh.getRange(i + 1, C('status')).setValue(ST.expired);
+    sh.getRange(i + 1, C('note')).setValue((o.note ? o.note + ' | ' : '') + fmt_(new Date()) + ' 超过 ' + CONFIG.HOLD_HOURS + ' 小时未付款，座位已释放');
+    o.status = ST.expired;
+    if (CONFIG.SEND_EMAIL && o.email) { try { mailExpired_(o, cat); } catch (e) { console.warn('email failed', e); } }
+    n++;
   }
-  o.status = ST.paid; o.paidAt = now_(); o.note = (o.note ? o.note + ' | ' : '') + 'PayPal capture ' + cap.id;
-  save_(row, o);
-  if (CONFIG.SEND_EMAIL) { try { mail_(o, catalog_()); } catch (e) { console.warn('email failed', e); } }
-  return { order: public_(o) };
+  return n;
 }
 
-function paypalOn_() { return !!(prop_('PAYPAL_CLIENT_ID') && prop_('PAYPAL_SECRET')); }
-function paypalBase_() { return CONFIG.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com'; }
-function paypalToken_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get('pp_token');
-  if (hit) return hit;
-  const res = UrlFetchApp.fetch(paypalBase_() + '/v1/oauth2/token', {
-    method: 'post', muteHttpExceptions: true, payload: { grant_type: 'client_credentials' },
-    headers: { Authorization: 'Basic ' + Utilities.base64Encode(prop_('PAYPAL_CLIENT_ID') + ':' + prop_('PAYPAL_SECRET')) },
+/** For each 已付款 row with an email and an empty 取票通知 cell: check its seats are not double-sold, then email the pickup notice. */
+function notifyPaid_() {
+  const sh = sheet_('orders'), v = sh.getDataRange().getValues(), cat = catalog_(), now = Date.now();
+  const all = v.slice(1).map(r => obj_(COLS.orders, r)), blocked = rows_('blocked').map(b => String(b.seat).trim().toUpperCase());
+  let n = 0;
+  all.forEach((o, i) => {
+    if (String(o.status).trim() !== ST.paid || String(o.notifiedAt).trim() || !String(o.email).trim()) return;
+    const row = i + 2, clash = clashes_(o, all, i, blocked, now);
+    if (clash.length) { flag_(sh, row, '未发送：座位冲突 ' + clash.join(' ')); return; }
+    if (!o.paidAt) sh.getRange(row, C('paidAt')).setValue(fmt_(new Date()));
+    try { mailPickup_(o, cat); sh.getRange(row, C('notifiedAt')).setValue(fmt_(new Date())).setBackground(null); n++; }
+    catch (e) { flag_(sh, row, '未发送：' + String(e.message || e).slice(0, 80)); }
   });
-  const body = JSON.parse(res.getContentText() || '{}');
-  if (!body.access_token) throw new Error('PayPal 登录失败，请检查密钥 PayPal auth failed');
-  cache.put('pp_token', body.access_token, Math.min(21600, Math.max(60, (body.expires_in || 3000) - 300)));
-  return body.access_token;
+  return n;
 }
-function paypal_(method, path, body) {
-  const res = UrlFetchApp.fetch(paypalBase_() + path, {
-    method, muteHttpExceptions: true, contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + paypalToken_(), Prefer: 'return=representation' },
-    payload: body ? JSON.stringify(body) : undefined,
-  });
-  const out = JSON.parse(res.getContentText() || '{}');
-  if (res.getResponseCode() >= 300) {
-    const d = (out.details && out.details[0]) || {};
-    throw new Error('PayPal: ' + (d.issue || out.name || res.getResponseCode()) + (d.description ? ' — ' + d.description : ''));
-  }
+/** Seats of order o (at index i) that another live order or the blocked tab also holds. */
+function clashes_(o, all, i, blocked, now) {
+  const mine = new Set(seatList_(o.seats)), out = [];
+  all.forEach((p, j) => { if (j !== i && p.orderNo && holds_(p, now)) seatList_(p.seats).forEach(s => { if (mine.has(s)) out.push(s + '(' + p.orderNo + ')'); }); });
+  blocked.forEach(s => { if (mine.has(s)) out.push(s + '(blocked)'); });
   return out;
 }
+function flag_(sh, row, text) { sh.getRange(row, C('notifiedAt')).setValue(text).setBackground('#f4c7c3'); }
 
-/* ---------------- email ---------------- */
+/* ---------------- emails ---------------- */
 
-function mail_(o, cat) {
-  const paid = o.status === ST.paid;
-  const list = seatList_(o.seats).map(s => `<li>${esc_(cat[s] ? cat[s].label : s)} — $${cat[s] ? cat[s].p : ''}</li>`).join('');
-  const link = CONFIG.PAGE_URL.split('?')[0] + '?order=' + encodeURIComponent(o.orderNo) + '&email=' + encodeURIComponent(o.email);
-  const acct = `购票付款 PayPal 账号 PayPal account: <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>`;
-  const call = `其它方式付款，请等候售票组回复，或请打电话联系：${esc_(CONFIG.CONTACT)}。For other payment methods, please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.`;
-  const payText = paid
-    ? `<p style="color:#1f7a4f"><b>PayPal 付款已通过，购票成功，所购座位已标为售出。Your PayPal payment went through: your tickets are confirmed and your seats are sold to you.</b></p><p><a href="${link}">查看电子票 View e-tickets</a></p>`
-    : o.payMethod === 'PayPal'
-      ? `<p>付款方式 Pay by: PayPal</p><p>${acct}，付款时请在备注中写订单号 ${esc_(o.orderNo)}。Put your order number in the PayPal note.</p><p>PayPal 付款通过后，我们将以电子邮件确认购票，所购座位标为售出。Once your PayPal payment goes through, we email you a ticket confirmation and your seats are marked sold.</p>`
-      : `<p>付款方式 Pay by: ${esc_(o.payMethod)}</p><p>${call}</p>`;
-  MailApp.sendEmail({
-    to: o.email, name: '2027华府春晚售票组',
-    subject: paid ? `【2027华府春晚】购票成功 Tickets confirmed ${o.orderNo}` : `【2027华府春晚】订座确认（待付款）Seats reserved ${o.orderNo}`,
-    htmlBody: `<div style="font-family:sans-serif;max-width:560px">
-<h2 style="color:#9b1b1f">${esc_(CONFIG.EVENT)}</h2>
-<p>${esc_(o.name)}，您好！</p>
-<p><b>订单号 Order: ${esc_(o.orderNo)}</b><br>${esc_(CONFIG.EVENT_LINE)}</p>
-<ul>${list}</ul>
-<p>合计 Total: $${Number(o.total).toFixed(2)}${Number(o.discount) ? `（含团体八折 incl. group 20% off −$${Number(o.discount).toFixed(2)}）` : ''}</p>
-${payText}</div>`,
-  });
+function seatsHtml_(o, cat) { return '<ul>' + seatList_(o.seats).map(s => `<li><b>${esc_(cat[s] ? cat[s].label : s)}</b>${cat[s] ? ' — $' + cat[s].p : ''}</li>`).join('') + '</ul>'; }
+function totalHtml_(o) { return `<p>合计 Total: $${Number(o.total).toFixed(2)}${Number(o.discount) ? `（含团体八折 incl. group 20% off −$${Number(o.discount).toFixed(2)}）` : ''}</p>`; }
+function howToPay_(o) {
+  return isPayPal_(o.payMethod)
+    ? `<p>PayPal 转账至 Send PayPal payment to: <b>${esc_(CONFIG.PAYPAL_ACCOUNT)}</b>（金额 Amount: <b>$${Number(o.total).toFixed(2)}</b>）<br>
+<b>请务必在付款备注中写订单号 ${esc_(o.orderNo)}</b>。Be sure to put your order number <b>${esc_(o.orderNo)}</b> in the PayPal note.<br>
+售票组核对到账后，座位标为售出，并用电子邮件发送取票通知（含座位号）。Once the ticket team confirms your payment, the seats are marked sold and we email your pickup notice with your seat numbers.</p>`
+    : `<p>请等候售票组回复，或请打电话联系：${esc_(CONFIG.CONTACT)}。Please wait for the ticket team to contact you, or call ${esc_(CONFIG.CONTACT)}.<br>
+售票组确认收款后，会用电子邮件发送取票通知（含座位号）。Once the ticket team confirms your payment, we email your pickup notice with your seat numbers.</p>`;
+}
+function send_(o, subject, body) {
+  MailApp.sendEmail({ to: o.email, name: '2027华府春晚售票组', subject, htmlBody: `<div style="font-family:sans-serif;max-width:560px">
+<h2 style="color:#9b1b1f">${esc_(CONFIG.EVENT)}</h2><p>${esc_(o.name)}，您好！</p>
+<p><b>订单号 Order: ${esc_(o.orderNo)}</b><br>${esc_(CONFIG.EVENT_LINE)}</p>${body}
+<p style="color:#666;font-size:13px">如有疑问请联系 Questions: ${esc_(CONFIG.CONTACT)}</p></div>` });
+}
+function mailBooked_(o, cat) {
+  send_(o, `【2027华府春晚】订座确认，请于 ${fmtShort_(o.holdUntil)} 前付款 Seats reserved ${o.orderNo}`,
+    `<p>您的座位已保留，尚未付款。Your seats are reserved; payment is due.</p>${seatsHtml_(o, cat)}${totalHtml_(o)}
+<p style="color:#9b1b1f"><b>请在 ${fmtShort_(o.holdUntil)}（美东时间）前付款，逾期座位将自动释放。Please pay by ${fmtShort_(o.holdUntil)} (Eastern time); after that the seats are released.</b></p>
+<p>付款方式 Pay by: ${esc_(o.payMethod)}</p>${howToPay_(o)}`);
+}
+function mailExpired_(o, cat) {
+  send_(o, `【2027华府春晚】订座已过期 Booking expired ${o.orderNo}`,
+    `<p>此订单在 ${CONFIG.HOLD_HOURS} 小时内未确认付款，座位已释放。This booking was not paid within ${CONFIG.HOLD_HOURS} hours, so the seats were released.</p>${seatsHtml_(o, cat)}
+<p>如您已经付款，请联系 ${esc_(CONFIG.CONTACT)}。If you have already paid, please contact us.</p>
+<p>如仍需购票，请重新选座 To book again: <a href="${CONFIG.PAGE_URL}">${CONFIG.PAGE_URL}</a></p>`);
+}
+function mailPickup_(o, cat) {
+  send_(o, `【2027华府春晚】取票通知 Ticket pickup ${o.orderNo}`,
+    `<p style="color:#1f7a4f"><b>已收到您的付款，以下座位已为您售出。We have received your payment; these seats are yours.</b></p>
+${seatsHtml_(o, cat)}${totalHtml_(o)}<p><b>${esc_(CONFIG.PICKUP)}</b></p>`);
 }
 
 /* ---------------- helpers ---------------- */
 
-function public_(o) { return { orderNo: o.orderNo, status: o.status, name: o.name, payMethod: o.payMethod, seats: seatList_(o.seats), subtotal: +o.subtotal, discount: +o.discount, total: +o.total, holdMin: CONFIG.PAYPAL_HOLD_MIN }; }
+function public_(o) {
+  return { orderNo: o.orderNo, status: String(o.status).trim(), name: o.name, payMethod: o.payMethod, seats: seatList_(o.seats),
+    subtotal: +o.subtotal, discount: +o.discount, total: +o.total, holdUntil: holdMs_(o) ? fmtShort_(new Date(holdMs_(o))) : '', holdHours: CONFIG.HOLD_HOURS };
+}
 function seatList_(s) { return String(s || '').toUpperCase().split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean); }
 function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
-
-function find_(orderNo, email) {
-  const sh = sheet_('orders'), v = sh.getDataRange().getValues();
-  for (let r = 1; r < v.length; r++) if (v[r][0] === orderNo) {
-    const o = obj_(COLS.orders, v[r]);
-    if (String(o.email).toLowerCase() !== String(email).toLowerCase()) break;
-    return { row: r + 1, o };
-  }
-  throw new Error('找不到订单 Order not found');
-}
-function save_(row, o) { sheet_('orders').getRange(row, 1, 1, COLS.orders.length).setValues([COLS.orders.map(k => o[k] === undefined ? '' : o[k])]); }
 
 function ss_() {
   const id = CONFIG.SHEET_ID || prop_('SHEET_ID');
   if (id) return SpreadsheetApp.openById(id);
-  const active = SpreadsheetApp.getActive(); // script made from inside a Sheet (Extensions → Apps Script)
+  const active = SpreadsheetApp.getActive();
   if (active && active.getSheetByName('orders')) return active;
-  return setup(); // first run: create the Sheet automatically
+  return setup();
 }
 function sheet_(name) {
   const sh = ss_().getSheetByName(name);
@@ -295,12 +321,17 @@ function rows_(name) {
   v.shift();
   return v.filter(r => r[0] !== '').map(r => obj_(COLS[name], r));
 }
-function obj_(h, r) { const o = {}; h.forEach((k, i) => { const x = r[i]; o[k] = x instanceof Date ? Utilities.formatDate(x, CONFIG.TZ, 'yyyy-MM-dd HH:mm:ss') : (x === undefined ? '' : x); }); return o; }
+function obj_(h, r) {
+  const o = {};
+  h.forEach((k, i) => { const x = r[i]; o[k] = x === undefined ? '' : (x instanceof Date && k !== 'holdUntil') ? fmt_(x) : x; });
+  return o;
+}
 function clean_(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').replace(/^[=+\-@]/, "'$&").trim().slice(0, n); }
 function esc_(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
-function now_() { return Utilities.formatDate(new Date(), CONFIG.TZ, 'yyyy-MM-dd HH:mm:ss'); }
+function fmt_(d) { return Utilities.formatDate(d, CONFIG.TZ, 'yyyy-MM-dd HH:mm:ss'); }
+function fmtShort_(d) { d = d instanceof Date ? d : new Date(d); return Utilities.formatDate(d, CONFIG.TZ, 'M月d日 HH:mm'); }
 
-/* ---------------- one-time setup (safe to run again) ---------------- */
+/* ---------------- one-time setup (safe to run again; keeps all orders) ---------------- */
 
 function setup() {
   let ss;
@@ -310,6 +341,7 @@ function setup() {
     ss = saved ? SpreadsheetApp.openById(saved) : SpreadsheetApp.create('2027华府春晚 售票记录');
     PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
   }
+  ss.setSpreadsheetTimeZone(CONFIG.TZ);
   Object.keys(COLS).forEach(name => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     if (sh.getMaxColumns() < HEAD[name].length) sh.insertColumnsAfter(sh.getMaxColumns(), HEAD[name].length - sh.getMaxColumns());
@@ -317,47 +349,47 @@ function setup() {
     sh.setFrozenRows(1);
   });
   const ord = ss.getSheetByName('orders');
-  ord.getRange('B2:B').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList([ST.reserved, ST.pending, ST.paid, ST.cancelled], true).build());
+  ord.getRange(2, C('status'), ord.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList([ST.reserved, ST.paid, ST.cancelled, ST.expired, ST.pending], true).build());
   ord.getRange('J2:L').setNumberFormat('$#,##0.00');
-  ord.hideColumns(COLS.orders.indexOf('createdMs') + 1);
+  ord.getRange(2, C('holdUntil'), ord.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  try { ord.showColumns(C('paypalTxn')); ord.hideColumns(C('createdMs')); } catch (e) {}
+
+  // Existing paid orders: don't email them out of the blue. Clear the cell to send one on purpose.
+  const v = ord.getDataRange().getValues();
+  let marked = 0;
+  for (let i = 1; i < v.length; i++) {
+    const o = obj_(COLS.orders, v[i]);
+    if (o.orderNo && String(o.status).trim() === ST.paid && !String(o.notifiedAt).trim()) {
+      ord.getRange(i + 1, C('notifiedAt')).setValue('（升级前已付款，未自动发送；清空此格可补发）'); marked++;
+    }
+  }
+
   const sum = ss.getSheetByName('summary') || ss.insertSheet('summary', 0);
-  const live = c => `SUMIF(orders!B2:B,"${ST.paid}",orders!${c}2:${c})+SUMIF(orders!B2:B,"${ST.reserved}",orders!${c}2:${c})+SUMIF(orders!B2:B,"${ST.pending}",orders!${c}2:${c})`;
+  const cnt = st => `SUMIF(orders!B2:B,"${st}",orders!I2:I)`, amt = st => `SUMIF(orders!B2:B,"${st}",orders!L2:L)`;
   sum.clear();
-  sum.getRange(1, 1, 11, 2).setValues([
+  sum.getRange(1, 1, 10, 2).setValues([
     ['项目 Item', '数值 Value'],
-    ['已付款座位 Seats paid', `=SUMIF(orders!B2:B,"${ST.paid}",orders!I2:I)`],
-    ['已预订待收款座位 Seats reserved, not paid', `=SUMIF(orders!B2:B,"${ST.reserved}",orders!I2:I)`],
-    ['PayPal 付款中 PayPal in progress', `=SUMIF(orders!B2:B,"${ST.pending}",orders!I2:I)`],
-    ['已收款 Paid ($)', `=SUMIF(orders!B2:B,"${ST.paid}",orders!L2:L)`],
-    ['未收款 Not yet paid ($)', `=SUMIF(orders!B2:B,"${ST.reserved}",orders!L2:L)`],
-    ['PayPal 已收 Paid by PayPal ($)', `=SUMIFS(orders!L2:L,orders!B2:B,"${ST.paid}",orders!G2:G,"PayPal")`],
+    ['已售座位（已付款）Seats sold (paid)', '=' + cnt(ST.paid)],
+    ['已预订待付款座位 Seats reserved, not paid', '=' + cnt(ST.reserved) + '+' + cnt(ST.pending)],
+    ['已收款 Paid ($)', '=' + amt(ST.paid)],
+    ['待收款 Awaiting payment ($)', '=' + amt(ST.reserved) + '+' + amt(ST.pending)],
+    ['已过期订单 Expired bookings', `=COUNTIF(orders!B2:B,"${ST.expired}")`],
     ['预留座位 Blocked seats', '=COUNTA(blocked!A2:A)'],
     ['可售总数 Seats on sale', Object.keys(catalog_()).length],
-    ['已占座位 Seats taken', '=' + live('I') + '+B8'],
-    ['剩余 Seats left', '=B9-B10'],
+    ['剩余可选 Seats left', '=B8-B2-B3-B7'],
+    ['取票通知未发出（需处理）Pickup emails not sent', `=COUNTIF(orders!S2:S,"未发送*")`],
   ]);
-  sum.getRange('A1:B1').setFontWeight('bold'); sum.getRange('B5:B7').setNumberFormat('$#,##0.00'); sum.autoResizeColumn(1);
+  sum.getRange('A1:B1').setFontWeight('bold'); sum.getRange('B4:B5').setNumberFormat('$#,##0.00'); sum.autoResizeColumn(1);
   ['Sheet1', '工作表1'].forEach(n => { const s = ss.getSheetByName(n); if (s && ss.getSheets().length > 1) ss.deleteSheet(s); });
-  console.log('Sheet: ' + ss.getUrl());
-  console.log('Seats on sale: ' + Object.keys(catalog_()).length + ' · PayPal keys set: ' + paypalOn_());
-  return ss;
-}
 
-/* ---------------- PayPal key check: pick checkPaypal in the editor and click Run, then read the log ---------------- */
-function checkPaypal() {
-  const id = prop_('PAYPAL_CLIENT_ID'), secret = prop_('PAYPAL_SECRET');
-  console.log('PAYPAL_CLIENT_ID: ' + (id ? id.slice(0, 6) + '…' + id.slice(-4) + ' (' + id.length + ' chars)' : 'MISSING'));
-  console.log('PAYPAL_SECRET: ' + (secret ? 'set (' + secret.length + ' chars)' : 'MISSING'));
-  console.log('CONFIG.PAYPAL_ENV: ' + CONFIG.PAYPAL_ENV);
-  if (!id || !secret) return;
-  [['live', 'https://api-m.paypal.com'], ['sandbox', 'https://api-m.sandbox.paypal.com']].forEach(([env, base]) => {
-    const res = UrlFetchApp.fetch(base + '/v1/oauth2/token', {
-      method: 'post', muteHttpExceptions: true, payload: { grant_type: 'client_credentials' },
-      headers: { Authorization: 'Basic ' + Utilities.base64Encode(id + ':' + secret) },
-    });
-    const ok = res.getResponseCode() === 200;
-    console.log(env.toUpperCase() + ': ' + (ok ? 'OK — the Client ID and Secret are valid ' + env + ' keys' : 'rejected (' + res.getResponseCode() + ')'));
-  });
-  const sdk = UrlFetchApp.fetch('https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(id), { muteHttpExceptions: true });
-  console.log('Web page PayPal button: ' + (sdk.getResponseCode() === 200 ? 'loads OK' : 'PayPal refused this Client ID (' + sdk.getResponseCode() + '): ' + sdk.getContentText().slice(0, 200)));
+  const mine = ['sweep', 'onSheetEdit', 'onSheetOpen', 'reconcile'];
+  ScriptApp.getProjectTriggers().filter(t => mine.indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('sweep').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('onSheetOpen').forSpreadsheet(ss).onOpen().create();
+
+  console.log('Sheet: ' + ss.getUrl());
+  console.log('Seats on sale: ' + Object.keys(catalog_()).length + ' · old paid orders marked so they are not emailed: ' + marked);
+  return ss;
 }

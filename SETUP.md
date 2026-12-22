@@ -1,9 +1,13 @@
 # 2027《华府春晚》online seat booking: setup
 
-The ticket page is hosted for free on GitHub Pages. Every booking is written to a Google Sheet by a small Google Apps Script, and every visitor sees the same live seat status. Buyers choose how to pay: **PayPal, 现金 cash, 支票 check or 其它 other**.
+The ticket page is hosted for free on GitHub Pages. Every booking is written to a Google Sheet by a small Google Apps Script, and every visitor sees the same live seat status. **No payment is taken on the website.** How a sale works:
 
-- **PayPal:** the buyer pays on the page through PayPal, to Ticket@cccaa.org. When PayPal confirms the payment, the order turns 已付款 (paid), the seats are sold, and a confirmation email with e-tickets goes out. An order whose PayPal payment isn't finished shows as 待付款 (awaiting payment). Its seats are held for 30 minutes, then released.
-- **Cash, check or other:** the order is 已预订 (booked) and the seats are held. The buyer is told to wait for the ticket team or call 余本智 202-271-2310. When the team collects payment, they change the row to 已付款. Changing a row to 已取消 (cancelled) puts its seats back on sale.
+1. The buyer picks seats, enters name and email, and chooses how they'll pay: 现金 cash, 支票 check, PayPal 转账 (transfer to **Ticket@cccaa.org**, with the order number in the note) or 其它 other. The order is saved as **已预订**, and its seats are held for **2 hours** (the 保留至 column). The buyer gets a booking email with the deadline and payment instructions.
+2. **Not paid within 2 hours:** the order turns **已过期**, its seats go back on sale, and the buyer gets an "expired" email. To give someone more time, select their row and use the Sheet menu **售票 Tickets → 选中订单延长保留 2 小时**, or edit 保留至 directly.
+3. **Paid:** after checking the money arrived (cash, check, or the PayPal activity of Ticket@cccaa.org), the ticket team changes 状态 to **已付款**. The seats show as sold on the website and can't be picked. Within seconds the buyer gets a **pickup notice (取票通知)** email listing their seat numbers. The 取票通知 column records when it was sent.
+4. **已取消** puts the seats back on sale.
+
+If money arrives after a booking expired, select the row and use 延长保留 first. That restores it if the seats are still free, or tells you they've been taken. Then mark it 已付款. If you mark it 已付款 directly and the seats were taken in the meantime, no email goes out: the 取票通知 cell turns red with "座位冲突", and the team refunds or reseats the buyer.
 
 Files:
 - `index.html`: the ticket page (seat map, seat picking, booking form, e-tickets)
@@ -41,35 +45,28 @@ Paste the Web app URL between the quotes, then commit. While `API` is blank, the
 2. Go to **Settings → Pages → Build and deployment**. Set Source to **Deploy from a branch**, Branch to **main**, folder **/ (root)**, then click **Save**.
 3. After about a minute the site is live at **https://jmu8888.github.io/2027-gala-tickets/**. Share that link, or put it in a QR code on posters and in WeChat.
 
-## Turn on PayPal payments (about 10 minutes)
+## Upgrading an existing setup (keeps all orders)
 
-Until these keys are set, PayPal works the manual way. The buyer is shown Ticket@cccaa.org and asked to send payment with the order number in the note, the order is 已预订, and the ticket team checks it by hand.
+1. In Apps Script, replace all of `Code.gs` with the new `apps-script/Code.gs` and save.
+2. Run `setup` once and approve the new permissions (triggers and the Sheet menu). It adds the columns 保留至 and 取票通知 at the end, and turns on a check every 10 minutes plus an instant check when a status is edited. Existing rows are not moved or deleted. Orders already 已付款 are marked "升级前已付款，未自动发送" so they don't get a surprise email. Clear that cell if you do want to send one. Older 已预订 rows have no 保留至 time, so they keep their seats until you change them.
+3. Go to **Deploy → Manage deployments → pencil → Version: New version → Deploy**. The URL stays the same.
+4. Reload the Sheet. A **售票 Tickets** menu appears.
 
-1. Ticket@cccaa.org has to be a **PayPal Business** account. If it's a personal account, upgrade it for free in PayPal under Settings → Account type.
-2. Sign in to https://developer.paypal.com with Ticket@cccaa.org. Go to **Apps & Credentials**, switch to **Live** at the top, click **Create App** and name it "华府春晚售票". Copy the **Client ID** and the **Secret**.
-3. In Apps Script, open **Project Settings** (gear icon) → **Script Properties** → **Add script property**, and add two:
-   - `PAYPAL_CLIENT_ID` = the Client ID
-   - `PAYPAL_SECRET` = the Secret
-   The Secret stays inside Apps Script. It is never put on the web page or in GitHub.
-4. Run `setup` once more. This adds the new columns and approves the PayPal connection, and it keeps your existing orders. Then go to **Deploy → Manage deployments → pencil → New version → Deploy**.
-
-To test without real money first, create the app under **Sandbox** instead, set `PAYPAL_ENV: 'sandbox'` in `CONFIG`, and pay with a sandbox buyer account. Switch back to `'live'` and the Live keys when you're done.
-
-The script charges the buyer from the Google side and checks that PayPal reports the payment COMPLETED for the exact order total before it marks seats sold. It never trusts the page alone. Each PayPal transaction carries the order number, so you can match it in your PayPal activity.
+The old PayPal Script Properties (`PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`) are no longer used and can be deleted.
 
 ## Running sales from the Sheet
 
 | Tab | What it is |
 |---|---|
-| `summary` | Live totals: seats paid, reserved but unpaid, PayPal in progress, money received (and how much came through PayPal), seats left |
+| `summary` | Live totals: seats sold, seats reserved but unpaid, money received, money awaited, expired bookings, seats left, pickup emails that could not be sent |
 | `orders` | One row per booking: order number, status, buyer, email, phone, planned payment method, seats, count, subtotal, group discount, total, note |
 | `blocked` | Seats to take off sale, such as cast or sponsor blocks. Put one seat per row, like `H-20` or `AA-15` |
 
-- **Mark paid:** change 状态 status to 已付款 using the dropdown.
+- **Mark paid:** change 状态 status to 已付款 using the dropdown. The pickup email goes out automatically.
 - **Cancel:** change it to 已取消. The seats return to sale within 30 seconds on everyone's page.
 - **Box-office, cast or sponsor sales:** either book them on the page yourself, or add a row to `orders` by hand. Put seat ids in the seats column separated by spaces (`J-14 J-15`) and set status to 已付款. The seats show as taken right away.
 - **Seat ids** are row letter, a dash, then seat number: `A-12`, `G-101` (wheelchair), `DD-20`.
-- **Look up a ticket:** the confirmation email links to `…/?order=HF27-XXXXXX&email=…`, which shows the e-tickets with QR codes. Each QR contains `HF27|order|seat`.
+- **Look up an order:** emails link to `…/?order=HF27-XXXXXX&email=…`, which shows that order's seats and status.
 
 ## How double-booking is prevented
 
@@ -78,5 +75,5 @@ The script takes a lock and processes one booking at a time. Just before saving,
 ## Limits
 
 - Free Google accounts can send about 100 emails a day through Apps Script. If one day's sales go over that, bookings still save but some emails won't go out.
-- PayPal orders are checked automatically. Cash, check and other bookings are not: anyone with the link can reserve seats that way. Watch the 未收款 (not yet paid) total, and cancel bookings that are never paid by your deadline.
+- Anyone with the link can reserve seats, but unpaid bookings free themselves after 2 hours. Check every payment before marking 已付款, because that is what sends the pickup email.
 - The seat layout comes from my reading of the Seating Plan v1.1 image: 1,162 seats on sale. That is 640 Orchestra seats (A–R, leaving out the 37 seats of guest row E) plus 4 wheelchair spaces in row G plus 518 Upper (AA–JJ). If GMU's final map differs, edit the `ORCH` and `UP` lists in **both** `index.html` and `Code.gs`.
