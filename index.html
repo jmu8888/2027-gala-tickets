@@ -277,7 +277,7 @@ function result(o,email){const cat=id=>seats.get(id),st=o.status;
   $('#c3').onclick=close;M.classList.add('on')}
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);soldSet=new Set(r.sold||r.taken);
-    cfg={contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount,holdHours:r.holdHours||cfg.holdHours,methods:r.methods||cfg.methods};$('#ct').textContent=cfg.contact;$('#acct').textContent=cfg.paypalAccount;
+    cfg={contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount,holdHours:r.holdHours||cfg.holdHours,methods:r.methods||['现金 Cash','支票 Check','PayPal','其它 Other']};$('#ct').textContent=cfg.contact;$('#acct').textContent=cfg.paypalAccount;
     const lost=sel.filter(id=>bought.has(id));if(lost.length){sel=sel.filter(id=>!bought.has(id));$('#aErr').textContent='这些座位刚被别人订走 Just taken: '+lost.join(', ')}
     $('#mode').textContent='座位状态实时更新 Live seat status · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
   catch(e){online=false;$('#mode').textContent='暂时无法连接售票系统，请稍后刷新。Can\'t reach the booking system right now; please refresh shortly.'}
