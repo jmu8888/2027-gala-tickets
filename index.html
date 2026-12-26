@@ -45,6 +45,7 @@ ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
 .call{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0 0}.contacts div{background:var(--surf);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}.contacts b{font-size:18px}.contacts a{font-size:16px;font-weight:500;text-decoration:none}
 .en{font-size:14px;color:var(--mut);margin:10px 0 0}
 @media(max-width:600px){section{padding:16px}.hide-s{display:none}th,td{padding:9px 5px}}
 </style>
@@ -78,7 +79,7 @@ ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
 <section aria-labelledby="h3">
   <h2 id="h3">购票方式<small>How to buy</small></h2>
   <ol>
-    <li><b>联系售票组订票：</b>请致电 <a href="tel:+12022712310"><b>余本智 202-271-2310</b></a>，告诉我们票价、张数和您的姓名、电子邮箱，售票组会为您安排座位。</li>
+    <li><b>联系售票组订票：</b>请致电下面任何一位订票联系人，告诉我们票价、张数和您的姓名、电子邮箱，售票组会为您安排座位。</li>
     <li><b>付款方式：</b>现金、支票，或 PayPal 转账到 <b id="acct">Ticket@cccaa.org</b>（请在备注里写上姓名或订单号）。</li>
     <li><b>取票通知：</b>售票组确认收款后，会用电子邮件给您发送取票通知，上面写明座位号。</li>
     <li><b>演出当天取票：</b>下午 4:30 开始，在剧场前厅凭邮件或订单号取票。</li>
@@ -87,8 +88,13 @@ ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
     <li>一次订购 <b>10 张及以上</b>享团体八折（20% off）。</li>
     <li>第一层 G 排设有 <b>4 个轮椅位</b>（$30），需要的观众请在订票时说明。</li>
   </ul>
-  <div class="call"><a class="btn" href="tel:+12022712310">打电话订票 202-271-2310</a><a class="btn ghost" href="mailto:Ticket@cccaa.org">发邮件 Ticket@cccaa.org</a></div>
-  <p class="en">To buy tickets, call 余本智 at 202-271-2310. Pay by cash, check, or PayPal transfer to Ticket@cccaa.org. After payment is confirmed, we email your pickup notice with your seat numbers. Pick up your tickets from 4:30 PM on show day in the theater lobby. 10+ tickets in one order: 20% off. Four wheelchair spaces are in row G.</p>
+  <h3 style="margin:16px 0 0;font-size:17px">订票联系人 Ticket contacts</h3>
+  <div class="contacts">
+    <div><b>余本智</b><a href="tel:+12022712310">202-271-2310</a><a href="mailto:benzhiyu@gmail.com">benzhiyu@gmail.com</a></div>
+    <div><b>何洁</b><a href="tel:+12408885178">240-888-5178</a></div>
+    <div><b>胡荣华</b><a href="tel:+17035681388">703-568-1388</a></div>
+  </div>
+  <p class="en">To buy tickets, call 余本智 202-271-2310 (benzhiyu@gmail.com), 何洁 240-888-5178 or 胡荣华 703-568-1388. Pay by cash, check, or PayPal transfer to Ticket@cccaa.org. After payment is confirmed, we email your pickup notice with your seat numbers. Pick up your tickets from 4:30 PM on show day in the theater lobby. 10+ tickets in one order: 20% off. Four wheelchair spaces are in row G.</p>
 </section>
 </main>
 <script>
@@ -119,7 +125,7 @@ function show(taken){const T=new Set(taken||[]),tot={},left={},known=!!taken;
   $('#total').innerHTML=known?`<span>目前共余 <b>${all}</b> 张</span><span>${all} of ${seats.length} seats left</span>`:''}
 async function refresh(){try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;show(r.taken);if(r.paypalAccount)$('#acct').textContent=r.paypalAccount;
   $('#mode').textContent='余票实时更新 Live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-  catch(e){show(null);$('#mode').textContent='暂时无法读取余票，请稍后刷新，或致电 202-271-2310。Seats left are unavailable right now.'}}
+  catch(e){show(null);$('#mode').textContent='暂时无法读取余票，请稍后刷新，或致电订票联系人。Seats left are unavailable right now.'}}
 show(null);refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 }
 </script>

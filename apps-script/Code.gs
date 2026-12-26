@@ -27,7 +27,7 @@ const CONFIG = {
   GROUP_MIN: 10, GROUP_DISCOUNT: 0.20,  // 10+ seats: 20% off
   HOLD_HOURS: 0,                        // 0 = unpaid bookings keep their seats until staff cancel them; a number = auto-release after that many hours
   PAYPAL_ACCOUNT: 'Ticket@cccaa.org',
-  CONTACT: '余本智 202-271-2310',
+  CONTACT: '余本智 202-271-2310（benzhiyu@gmail.com）、何洁 240-888-5178、胡荣华 703-568-1388',
   PICKUP: '演出当天（2027年2月7日）下午 4:30 开始取票，地点在剧场前厅。请凭此邮件或订单号取票。Ticket pickup opens at 4:30 PM on show day (Feb 7, 2027) in the theater lobby. Bring this email or your order number.',
   SEND_EMAIL: true,
   TZ: 'America/New_York',
