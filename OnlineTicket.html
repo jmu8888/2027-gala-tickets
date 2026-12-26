@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<title>2027《华府春晚》购票</title>
+<title>2027《华府春晚》售票组订座</title>
+<meta name="robots" content="noindex,nofollow">
 <meta name="description" content="2027《华府春晚》在线选座订票 · 2027 Washington Chinese New Year Gala seat booking, GMU Center for the Arts, Feb 7, 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
@@ -79,9 +80,21 @@ select,input{min-height:44px;border:1px solid var(--line);border-radius:10px;pad
  .mbar{display:flex;position:sticky;bottom:0;gap:10px;align-items:center;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);z-index:5}
  .mbar span{flex:1;font-size:15px}.mapwrap{max-height:70vh}}
 @media(prefers-reduced-motion:reduce){#map .s{transition:none}}
+
+.gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.gate form{width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--bg)}
+.gate h2{margin:0;font:700 22px/1.25 "Noto Serif SC",serif}.gate label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.staffbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:flex-end;max-width:1400px;margin:0 auto;padding:8px max(4vw,16px) 0;font-size:14px;color:var(--mut)}
+.staffbar a,.staffbar button{color:var(--acc);background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
+<div class="gate" id="gate" hidden><form id="gForm"><h2>售票组订座页 · 请登录</h2>
+  <p class="note" style="margin:0">此页面仅供售票工作人员使用。观众请看 <a href="./">演出与余票信息</a>，或致电 202-271-2310 订票。</p>
+  <label>账号 User<input id="gu" autocomplete="username" required></label>
+  <label>密码 Password<input id="gp" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="gErr"></p><button class="btn">登录 Log in</button></form></div>
+<div class="staffbar" id="staffbar" hidden><span>售票组订座页 · <b id="sbName"></b></span><a href="admin.html">票务管理</a><button id="sbOut" type="button">退出</button></div>
 <header class="top">
   <h1><span style="white-space:nowrap">2027《华府春晚》</span><wbr><span style="white-space:nowrap">选座购票</span><small>2027 Washington Chinese New Year Gala</small><span class="deal">团购优惠：订购10张以上 20% off · Group deal: 10+ tickets 20% off</span></h1>
   <div class="meta"><span><b>2027年2月7日 周日</b> Sun, Feb 7, 2027 · 18:30 开演 Show 6:30 PM</span><span><b>GMU Center for the Arts</b> Concert Hall · 4373 Mason Pond Dr, Fairfax, VA</span></div>
@@ -255,7 +268,8 @@ async function submit(){const b=$('#payb');b.disabled=true;b.textContent='提交
   if(!API){setTimeout(()=>{const t=totals(),no='HF27-'+(hash(sel.join()+Date.now())%900000+100000);sel.forEach(id=>bought.add(id));store.set('g27-sold',[...bought]);
     const dl=new Date(Date.now()+cfg.holdHours*3600000);
     const o={orderNo:no,status:'已预订',payMethod:buyer.payMethod,name:buyer.name,seats:sel.slice(),subtotal:t.sub,discount:t.disc,total:t.tot,holdUntil:(dl.getMonth()+1)+'月'+dl.getDate()+'日 '+String(dl.getHours()).padStart(2,'0')+':'+String(dl.getMinutes()).padStart(2,'0')};sel=[];draw();panel();chips();result(o,buyer.email)},700);return}
-  try{const r=await post({action:'order',seats:sel,...buyer});
+  try{const r=await post({action:'order',seats:sel,...buyer,token});
+    if(r.relogin){b.disabled=false;b.textContent='确认订座 Confirm booking';gate('登录已过期，请重新登录后再点“确认订座”。');return}
     if(r.ok){r.order.seats.forEach(id=>bought.add(id));sel=[];draw();panel();chips();result(r.order,buyer.email);return}
     if(r.conflicts){sel=sel.filter(id=>!r.conflicts.includes(id));r.conflicts.forEach(id=>bought.add(id));draw();panel();chips()}
     $('#sErr').textContent=(r.error||'提交失败 Could not save')+(r.conflicts?'：'+r.conflicts.join(', ')+'。已从您的选择中移除，请重新选座。Removed from your selection.':'');
@@ -276,6 +290,17 @@ function result(o,email){const cat=id=>seats.get(id),st=o.status;
   <button class="btn" id="c3">完成 Done</button>`;
   $('#c3').onclick=close;M.classList.add('on')}
 async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+// ===== Staff-only page: same login and token as admin.html (sessionStorage 'g27-admin') =====
+const sess={get(){try{return sessionStorage.getItem('g27-admin')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('g27-admin',v):sessionStorage.removeItem('g27-admin')}catch(e){}}};
+let token=sess.get();
+function gate(msg){token=null;sess.set(null);$('#staffbar').hidden=true;$('#gate').hidden=false;$('#gErr').textContent=msg||'';setTimeout(()=>$('#gu').focus(),50)}
+function unlocked(name){$('#gate').hidden=true;$('#staffbar').hidden=false;$('#sbName').textContent=name}
+$('#gForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='登录中…';
+  try{const r=await post({action:'adminLogin',user:$('#gu').value,pass:$('#gp').value});if(!r.ok)throw new Error(r.error);token=r.token;sess.set(token);unlocked(r.name||$('#gu').value);$('#gp').value=''}
+  catch(err){$('#gErr').textContent=err.message||'无法连接，请稍后再试。'}b.disabled=false;b.textContent='登录 Log in'};
+$('#sbOut').onclick=()=>{if(token)post({action:'adminLogout',token}).catch(()=>{});gate('已退出。')};
+if(API){if(!token)gate();else post({action:'adminWho',token}).then(r=>r.ok?unlocked(r.me):gate(r.relogin?'登录已过期，请重新登录。':r.error)).catch(()=>unlocked(''))}
+
 async function refresh(){if(!API)return;try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;online=true;bought=new Set(r.taken);soldSet=new Set(r.sold||r.taken);
     cfg={contact:r.contact||cfg.contact,paypalAccount:r.paypalAccount||cfg.paypalAccount,holdHours:r.holdHours||cfg.holdHours,methods:r.methods||['现金 Cash','支票 Check','PayPal','其它 Other']};$('#ct').textContent=cfg.contact;$('#acct').textContent=cfg.paypalAccount;
     const lost=sel.filter(id=>bought.has(id));if(lost.length){sel=sel.filter(id=>!bought.has(id));$('#aErr').textContent='这些座位刚被别人订走 Just taken: '+lost.join(', ')}

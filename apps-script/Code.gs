@@ -99,7 +99,7 @@ function doPost(e) {
     if (req.website) return json_({ ok: false, error: 'rejected' }); // bot trap field
     lock.waitLock(25000); // one change at a time: no double-booking
     let out;
-    if (req.action === 'order') out = order_(req);
+    if (req.action === 'order') out = order_(req, session_(String(req.token || ''))); // staff only: OnlineTicket.html after login
     else if (String(req.action).indexOf('admin') === 0) out = admin_(req);
     else throw new Error('unknown action');
     SpreadsheetApp.flush();
@@ -138,7 +138,7 @@ function seatStatus_() {
 
 /* ---------------- booking ---------------- */
 
-function order_(req) {
+function order_(req, me) {
   const name = clean_(req.name, 80), email = clean_(req.email, 120), phone = clean_(req.phone, 40);
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('请填写姓名和有效邮箱 Name and a valid email are required');
   const method = METHODS.indexOf(req.payMethod) >= 0 ? req.payMethod : '';
@@ -160,7 +160,7 @@ function order_(req) {
     orderNo: 'HF27-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(),
     status: ST.reserved, createdAt: fmt_(now), name, email, phone,
     payMethod: method, seats: seats.join(' '), count: seats.length,
-    subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100, note: clean_(req.note, 300), source: 'web',
+    subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100, note: (me ? fmt_(new Date()) + ' 售票组订座 by ' + me.name + (req.note ? '：' : '') : '') + clean_(req.note, 300), source: me ? 'staff' : 'web',
     paypalTxn: '', paidAt: '', createdMs: now.getTime(),
     holdUntil: new Date(now.getTime() + CONFIG.HOLD_HOURS * 3600000), notifiedAt: '',
   };
@@ -276,6 +276,7 @@ function admin_(req) {
   const me = session_(String(req.token || ''));
   switch (req.action) {
     case 'adminData': return adminData_(me);
+    case 'adminWho': return { me: me.name };
     case 'adminPay': return adminPay_(me, String(req.orderNo || ''), clean_(req.payMethod, 40), clean_(req.note, 200));
     case 'adminCancel': return adminSet_(me, String(req.orderNo || ''), 'cancel', clean_(req.note, 200));
     case 'adminExtend': return adminSet_(me, String(req.orderNo || ''), 'extend', '');
