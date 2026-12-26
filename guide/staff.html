@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>票务管理指南 | 2027《华府春晚》</title>
+<meta name="description" content="2027《华府春晚》票务管理指南">
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+:root{
+  --bg:#f6f4f3;--surface:#fff;--sunk:#efebea;--ink:#1f1b1b;--muted:#6e6563;--line:#e4dedc;
+  --accent:#b3261e;--gold:#a5770f;--gold-soft:#f6ecd4;--blue:#2a63c9;
+  --f-display:"Noto Serif SC","Songti SC",serif;--f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--f-body)}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+.hwrap{max-width:820px;margin:0 auto;padding:12px 20px;display:flex;gap:10px;align-items:center}
+.seal{width:38px;height:38px;border-radius:6px;background:var(--accent);color:#fff;display:grid;place-items:center;font:900 20px var(--f-display);flex:none}
+.brand b{font:900 17px/1.2 var(--f-display);display:block}
+.brand span{font-size:12px;color:var(--muted)}
+main{max-width:820px;margin:0 auto;padding:26px 20px 80px}
+h1{font:900 clamp(24px,5vw,32px)/1.3 var(--f-display);margin:0 0 6px}
+h2{font:700 20px/1.35 var(--f-display);margin:0 0 12px;display:flex;gap:10px;align-items:center}
+h2 .n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 14px var(--f-body);flex:none}
+h3{font:700 16px/1.4 var(--f-body);margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.cta{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 18px;border-radius:10px;margin:6px 0 14px}
+.cta:hover{filter:brightness(1.08)}
+.url{font-size:13px;color:var(--muted);word-break:break-all;text-align:center;margin:-6px 0 12px}
+ul,ol{margin:6px 0;padding-left:1.4em}
+li{margin:4px 0}
+.req{color:var(--accent);font-weight:700}
+.tip{background:var(--gold-soft);border:1px solid #e8d6a8;border-radius:8px;padding:10px 14px;margin:12px 0 0;font-size:15px}
+.field{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:10px 0}
+.field b{display:block}
+.muted{color:var(--muted)}
+.fill{background:#fbe3e1;color:var(--accent);padding:0 6px;border-radius:4px;font-weight:700}
+dl{margin:0}
+dt{font-weight:700;margin-top:12px}
+dd{margin:2px 0 0}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:28px}
+.en{color:var(--muted);font-size:14px}
+.steps li{margin:8px 0}
+.ui{display:inline-block;border:1px solid var(--line);background:var(--sunk);border-radius:5px;padding:0 7px;font-size:14px;white-space:nowrap}
+.ui.red{background:var(--accent);border-color:var(--accent);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+@media(max-width:600px){.panel{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="hwrap"><div class="seal">春</div><div class="brand"><b>2027《华府春晚》</b><span>售票人员使用指南</span></div></div></header>
+<main>
+  <h1>票务管理指南</h1>
+  <p class="sub">售票人员使用票务管理网页说明 · Ticket staff guide</p>
+
+  <div class="panel">
+    <p>各位售票组同事：</p>
+    <p>观众在网上选座订票后，订单会出现在<b>票务管理网页</b>上。售票人员负责<b>核对收款、出票、取消订单</b>，并通过留言板互相沟通。网站本身不收款，所有付款都由售票人员核对后在管理网页上确认。</p>
+    <p class="tip">本指南不含任何账号密码。账号和密码由管理员单独发给每位售票人员，<b>请勿外传</b>，也不要几个人共用一个账号，系统会按账号记录每一步操作是谁做的。</p>
+  </div>
+
+  <section class="panel">
+    <h2><span class="n">1</span>打开管理网页并登录</h2>
+    <a class="cta" href="https://jmu8888.github.io/2027-gala-tickets/admin.html" target="_blank" rel="noopener">打开票务管理网页</a>
+    <p class="url">https://jmu8888.github.io/2027-gala-tickets/admin.html</p>
+    <ol class="steps">
+      <li>输入管理员发给您的<b>账号</b>和<b>密码</b>，点 <span class="ui red">登录</span>。账号不分大小写，密码要分大小写。</li>
+      <li>登录有效约 6 小时，之后会提示“请重新登录”。用完请点右上角 <span class="ui">退出</span>，特别是在公用电脑上。</li>
+      <li>连续输错密码 8 次，账号会锁定 15 分钟。忘记密码请找管理员。</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">2</span>页面一览</h2>
+    <p>顶部是汇总数字：<b>已出票座位、已收款、待付款座位、待收款、剩余可选座位</b>。下面有四个栏目：</p>
+    <table>
+      <tr><th>栏目</th><th>内容</th></tr>
+      <tr><td><b>待付款订单</b></td><td>观众已选座、还没付款的订单，按付款截止时间排序。超时的订单用橙色标出。</td></tr>
+      <tr><td><b>出票信息</b></td><td>所有已付款的订单：座位、金额、付款方式、时间，以及取票通知邮件是否已发送。</td></tr>
+      <tr><td><b>已过期 / 已取消</b></td><td>超过 2 小时未付款而自动释放的订单，以及已取消的订单。</td></tr>
+      <tr><td><b>留言板</b></td><td>售票人员之间互相留言。</td></tr>
+    </table>
+    <p>每个栏目上方都有<b>搜索框</b>，可以按订单号、姓名、邮箱、电话或座位号（如 J-14）查找。页面每分钟自动刷新，也可以点 <span class="ui">刷新</span>。</p>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">3</span>收款 → 出票</h2>
+    <ol class="steps">
+      <li>先<b>确认钱已经收到</b>：
+        <ul>
+          <li><b>PayPal：</b>登录 Ticket@cccaa.org 的 PayPal 账户查看到账记录，按付款备注里的<b>订单号</b>和<b>金额</b>找到对应订单。</li>
+          <li><b>现金 / 支票：</b>当面点清金额；支票请记下支票号。</li>
+        </ul>
+      </li>
+      <li>在“待付款订单”里找到这笔订单，核对姓名、座位和金额，点 <span class="ui red">收款 → 出票</span>。</li>
+      <li>在弹出的窗口里选择实际的<b>收款方式</b>，备注里可以填支票号、PayPal 交易号或“在某处当面收款”，点 <span class="ui red">确认已收款</span>。</li>
+      <li>系统会把座位标为<b>已售出</b>（购票网站上立刻变灰、不能再选），并<b>自动给订票人发取票通知邮件</b>，上面列出座位号。页面提示“已出票，取票通知已发送”就完成了。</li>
+    </ol>
+    <p class="tip"><b>请务必先收到钱再点“收款 → 出票”。</b>这一步会给观众发出正式的取票通知。如果点错了，请马上联系管理员处理。</p>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">4</span>2 小时付款期限、延长和过期订单</h2>
+    <ul>
+      <li>每笔订单从下单起保留 <b>2 小时</b>。卡片上会显示“付款截止”时间。</li>
+      <li>观众打电话说需要多点时间：点 <span class="ui">延长 2 小时</span>，截止时间从现在起再算 2 小时。</li>
+      <li>超时没付款，系统会自动把订单改为<b>已过期</b>，座位放回可选，并给观众发一封过期通知。</li>
+      <li><b>订单过期后才收到钱：</b>到“已过期 / 已取消”栏找到这笔订单，点 <span class="ui red">已收到款 → 出票</span>，或先点 <span class="ui">恢复并延长 2 小时</span>。如果座位还空着，就能正常出票。如果座位已被别人订走，系统会提示“座位已被别的订单占用”，请联系观众换座，或者退款。</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">5</span>取消订单</h2>
+    <ul>
+      <li>在订单上点 <span class="ui">取消订单</span>，填写原因（可选），确认后<b>座位立即退回可选</b>。</li>
+      <li>已付款的订单也可以在“出票信息”里取消，例如观众要退票或换座。<b>系统不会自动退款</b>，退款请另行处理。</li>
+      <li>换座的做法：先取消原订单，再帮观众在购票网站上重新订座，然后对新订单做“收款 → 出票”。</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">6</span>出票信息和补发邮件</h2>
+    <ul>
+      <li>“出票信息”栏列出所有已付款订单，可以用来核对总数，或在演出当天取票时查找观众。</li>
+      <li>“取票通知”一栏显示邮件发送时间。显示<b>红色</b>说明没有发出去，例如没有邮箱，或座位有冲突。</li>
+      <li>观众说没收到邮件：先请他查看垃圾邮件文件夹，再点 <span class="ui">补发邮件</span>。</li>
+      <li>旧系统升级前已付款的订单显示“升级前已付款，未自动发送”。需要的话可以点“补发邮件”。</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">7</span>留言板</h2>
+    <p>在“留言板”输入内容，点 <span class="ui red">发送</span>，所有售票人员都能看到，并显示留言人和时间。适合交接班、通知现场售票安排、记录特殊情况（例如“王先生的支票明天送到”）。<b>不要在留言板里写密码、银行卡号等敏感信息。</b></p>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">8</span>现场售票和赠票</h2>
+    <ul>
+      <li><b>现场或电话卖票：</b>直接在购票网站上帮观众选座订票，填观众的姓名和邮箱，再在管理网页上对这笔订单做“收款 → 出票”。</li>
+      <li><b>赞助商、演员预留座位或赠票：</b>请联系管理员，在售票表格里处理，座位会自动从网上下架。</li>
+      <li>每一步操作（收款、取消、延长、补发）都会自动记在订单备注里，写明操作人和时间，方便事后核对。</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2 style="font-size:17px">English summary</h2>
+    <p class="en">Open <b>jmu8888.github.io/2027-gala-tickets/admin.html</b> and log in with your own staff account (from the admin; never share it). <b>Awaiting payment:</b> confirm the money has arrived (PayPal activity of Ticket@cccaa.org, matched by order number and amount, or cash or check in hand), then tap <b>收款 → 出票</b>. The seats are marked sold and the buyer is emailed a pickup notice with seat numbers. <b>延长 2 小时</b> gives more time to pay. Unpaid bookings expire after 2 hours and their seats are released. <b>取消订单</b> returns the seats at once. Refunds are handled separately. <b>出票信息</b> lists every paid order. Use <b>补发邮件</b> to resend the pickup email. The <b>留言板</b> is for staff notes. Every action is logged with your name.</p>
+  </section>
+
+  <footer>2027《华府春晚》售票组 · 咨询电话 余本智 202-271-2310</footer>
+</main>
+</body>
+</html>
