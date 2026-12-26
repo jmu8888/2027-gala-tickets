@@ -286,6 +286,8 @@ function admin_(req) {
     case 'adminReserve': return adminReserve_(me, req.seats, clean_(req.reason, 120));
     case 'adminRelease': return adminRelease_(me, req.seats);
     case 'adminSellReserved': return adminSellReserved_(me, req);
+    case 'adminSell': return adminSellReserved_(me, req);
+    case 'adminBook': return order_(req, me); // 订座待付款: 2-hour hold, booking email
     case 'adminLogout': CacheService.getScriptCache().remove('adm_' + req.token); return {};
     default: throw new Error('unknown action');
   }
@@ -426,10 +428,12 @@ function adminRelease_(me, list) {
   return { count: new Set(gone).size, skipped: miss };
 }
 /** Sell reserved seats to someone: creates a 已付款 order (or a 赠票 comp at $0) and emails the pickup notice. */
+/** Staff sale on the spot: open seats and/or reserved seats become a 已付款 order (or a $0 comp), pickup email sent. */
 function adminSellReserved_(me, req) {
   const seats = seatArg_(req.seats), reservedSet = new Set(rows_('blocked').map(b => String(b.seat).trim().toUpperCase()));
-  const notRes = seats.filter(x => !reservedSet.has(x));
-  if (notRes.length) throw new Error('这些座位不是预留座位：' + notRes.join(' '));
+  const taken = new Set(seatStatus_().taken);
+  const busy = seats.filter(x => taken.has(x) && !reservedSet.has(x));
+  if (busy.length) throw Object.assign(new Error('这些座位刚被订走或已售出：' + busy.join(' ')), { conflicts: busy });
   const name = clean_(req.name, 80), email = clean_(req.email, 120), phone = clean_(req.phone, 40);
   if (!name) throw new Error('请填写观众姓名。');
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('邮箱格式不对。');
@@ -443,7 +447,7 @@ function adminSellReserved_(me, req) {
   const o = {
     orderNo: 'HF27-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), status: ST.paid, createdAt: fmt_(now), name, email, phone,
     payMethod: method, seats: seats.join(' '), count: seats.length, subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100,
-    note: fmt_(now) + ' 预留座位售出 by ' + me.name + (req.note ? '：' + clean_(req.note, 200) : ''), source: 'staff',
+    note: fmt_(now) + ' 售票组售出 by ' + me.name + (req.note ? '：' + clean_(req.note, 200) : ''), source: 'staff',
     paypalTxn: '', paidAt: fmt_(now), createdMs: now.getTime(), holdUntil: '', notifiedAt: email ? '' : '（无邮箱，未发送）',
   };
   sheet_('orders').appendRow(COLS.orders.map(k => o[k]));
