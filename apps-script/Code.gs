@@ -23,7 +23,7 @@ const CONFIG = {
   PAGE_URL: 'https://jmu8888.github.io/2027-gala-tickets/',
   EVENT: '2027《华府春晚》 2027 Washington Chinese New Year Gala',
   EVENT_LINE: '2027年2月7日（周日）18:30 开演 Show 6:30 PM · GMU Center for the Arts Concert Hall · 4373 Mason Pond Dr, Fairfax, VA',
-  MAX_SEATS: 20,
+  MAX_SEATS: 20,                        // limit for public web orders only; staff orders have no limit
   GROUP_MIN: 10, GROUP_DISCOUNT: 0.20,  // 10+ seats: 20% off
   HOLD_HOURS: 0,                        // 0 = unpaid bookings keep their seats until staff cancel them; a number = auto-release after that many hours
   PAYPAL_ACCOUNT: 'Ticket@cccaa.org',
@@ -145,7 +145,7 @@ function order_(req, me) {
   const cat = catalog_();
   const seats = Array.from(new Set((req.seats || []).map(s => String(s).toUpperCase())));
   if (!seats.length) throw new Error('请先选座 Pick at least one seat');
-  if (seats.length > CONFIG.MAX_SEATS) throw new Error('每单最多 ' + CONFIG.MAX_SEATS + ' 张 Max ' + CONFIG.MAX_SEATS + ' seats per order');
+  if (!me && seats.length > CONFIG.MAX_SEATS) throw new Error('每单最多 ' + CONFIG.MAX_SEATS + ' 张 Max ' + CONFIG.MAX_SEATS + ' seats per order');
   const bad = seats.filter(s => !cat[s]);
   if (bad.length) throw Object.assign(new Error('这些座位不出售 Not for sale'), { conflicts: bad });
   const taken = new Set(seatStatus_().taken);
