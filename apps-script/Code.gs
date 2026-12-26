@@ -496,7 +496,7 @@ function mailExpired_(o, cat) {
   send_(o, `【2027华府春晚】订座已过期 Booking expired ${o.orderNo}`,
     `<p>此订单在 ${CONFIG.HOLD_HOURS} 小时内未确认付款，座位已释放。This booking was not paid within ${CONFIG.HOLD_HOURS} hours, so the seats were released.</p>${seatsHtml_(o, cat)}
 <p>如您已经付款，请联系 ${esc_(CONFIG.CONTACT)}。If you have already paid, please contact us.</p>
-<p>如仍需购票，请致电售票组 ${esc_(CONFIG.CONTACT)} 重新订座。To book again, please call the ticket team. 余票 Seats left: <a href="${CONFIG.PAGE_URL}">${CONFIG.PAGE_URL}</a></p>`);
+<p>如仍需购票，请致电售票组 ${esc_(CONFIG.CONTACT)} 重新订座。To book again, please call the ticket team: <a href="${CONFIG.PAGE_URL}">${CONFIG.PAGE_URL}</a></p>`);
 }
 function mailPickup_(o, cat) {
   send_(o, `【2027华府春晚】取票通知 Ticket pickup ${o.orderNo}`,

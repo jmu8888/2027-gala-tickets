@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <title>2027《华府春晚》演出与购票信息</title>
-<meta name="description" content="2027《华府春晚》演出信息、购票方式和余票 · 2027 Washington Chinese New Year Gala, GMU Center for the Arts, Feb 7, 2027.">
+<meta name="description" content="2027《华府春晚》演出信息、票价和购票方式 · 2027 Washington Chinese New Year Gala, GMU Center for the Arts, Feb 7, 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
 <style>
@@ -67,20 +67,23 @@ ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
 </section>
 
 <section aria-labelledby="h2">
-  <h2 id="h2">票价与余票<small>Prices and seats left</small></h2>
+  <h2 id="h2">票价<small>Ticket prices</small></h2>
   <table>
-    <thead><tr><th>票价 Price</th><th class="hide-s">区域 Area</th><th class="num">余票 Left</th><th style="width:28%" class="hide-s"></th></tr></thead>
-    <tbody id="tiers"></tbody>
+    <thead><tr><th>票价 Price</th><th>区域 Area</th></tr></thead>
+    <tbody>
+      <tr><td><span class="dot" style="background:var(--p100)"></span><span class="price">$100 VIP</span></td><td>第一层中区 D–H 排</td></tr>
+      <tr><td><span class="dot" style="background:var(--p50)"></span><span class="price">$50</span></td><td>第一层前区 A–C 排中间、J–K 排中间</td></tr>
+      <tr><td><span class="dot" style="background:var(--p30)"></span><span class="price">$30</span></td><td>第一层前区两侧、L–N 排中间、楼座 AA–DD 排中间、G 排轮椅位</td></tr>
+      <tr><td><span class="dot" style="background:var(--p25)"></span><span class="price">$25</span></td><td>第一层后区和两侧、楼座其余座位</td></tr>
+    </tbody>
   </table>
-  <p class="total" id="total"></p>
-  <p class="note" id="mode" style="margin:6px 0 0">正在读取余票… Loading…</p>
 </section>
 
 <section aria-labelledby="h3">
   <h2 id="h3">购票方式<small>How to buy</small></h2>
   <ol>
     <li><b>联系售票组订票：</b>请致电下面任何一位订票联系人，告诉我们票价、张数和您的姓名、电子邮箱，售票组会为您安排座位。</li>
-    <li><b>付款方式：</b>现金、支票，或 PayPal 转账到 <b id="acct">Ticket@cccaa.org</b>（请在备注里写上姓名或订单号）。</li>
+    <li><b>付款方式：</b>现金、支票，或 PayPal 转账到 <b>Ticket@cccaa.org</b>（请在备注里写上姓名或订单号）。</li>
     <li><b>取票通知：</b>售票组确认收款后，会用电子邮件给您发送取票通知，上面写明座位号。</li>
     <li><b>演出当天取票：</b>下午 4:30 开始，在剧场前厅凭邮件或订单号取票。</li>
   </ol>
@@ -97,37 +100,5 @@ ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
   <p class="en">To buy tickets, call 余本智 202-271-2310 (benzhiyu@gmail.com), 何洁 240-888-5178 or 胡荣华 703-568-1388. Pay by cash, check, or PayPal transfer to Ticket@cccaa.org. After payment is confirmed, we email your pickup notice with your seat numbers. Pick up your tickets from 4:30 PM on show day in the theater lobby. 10+ tickets in one order: 20% off. Four wheelchair spaces are in row G.</p>
 </section>
 </main>
-<script>
-{
-const API='https://script.google.com/macros/s/AKfycbyLTFp8obCf3cVyiKUAqiAunQ2TgiI5JFzS4OWcAz252-AsHpWnfFGdy3S9KZ9huh3y8w/exec';
-const ORCH=[['A',[[1,4,30],[5,20,50],[21,24,30]]],['B',[[1,5,30],[6,21,50],[22,26,30]]],['C',[[1,5,30],[6,21,50],[22,26,30]]],
-['D',[[1,6,30],[7,24,100],[25,30,30]]],['E',[[1,9,30],[10,28,100],[29,37,30]],'guest'],['F',[[1,9,30],[10,29,100],[30,38,30]]],
-['G',[[1,9,30],[10,28,100],[29,37,30]],'wc'],['H',[[1,12,30],[13,32,100],[33,44,30]]],['J',[[1,12,25],[13,33,50],[34,45,25]]],
-['K',[[1,13,25],[14,35,50],[36,48,25]]],['L',[[1,14,25],[15,37,30],[38,51,25]]],['M',[[1,12,25],[13,36,30],[37,47,25]]],
-['N',[[1,12,25],[13,37,30],[38,49,25]]],['P',[[1,16,25],[17,40,25],[41,56,25]]],['Q',[[1,16,25],[17,42,25],[43,59,25]]],
-['R',[[1,17,25],[18,43,25],[44,60,25]]]];
-const UP=[['AA',[[1,14,25],[15,42,30],[43,56,25]]],['BB',[[1,14,25],[15,42,30],[43,56,25]]],['CC',[[1,13,25],[14,41,30],[42,54,25]]],
-['DD',[[1,15,25],[16,43,30],[44,58,25]]],['EE',[[1,60,25]]],['FF',[[1,58,25]]],['GG',[[1,58,25]]],['HH',[[1,60,25]]],['JJ',[[1,58,25]]]];
-
-const AREA={100:'第一层中区 D–H 排',50:'第一层前区 A–C 排中间、J–K 排中间',30:'第一层前区两侧、L–N 排中间、楼座 AA–DD 排中间、G 排轮椅位',25:'第一层后区和两侧、楼座其余座位'};
-const COL={100:'var(--p100)',50:'var(--p50)',30:'var(--p30)',25:'var(--p25)'};
-const seats=[];// on sale: every seat except row E (guests)
-ORCH.forEach(([r,segs,flag])=>{if(flag=='guest')return;segs.forEach(g=>{for(let n=g[0];n<=g[1];n++)seats.push([r+'-'+n,g[2]])});if(flag=='wc')[101,102,138,139].forEach(n=>seats.push([r+'-'+n,30]))});
-UP.forEach(([r,segs])=>segs.forEach(g=>{for(let n=g[0];n<=g[1];n++)seats.push([r+'-'+n,g[2]])}));
-const $=s=>document.querySelector(s);
-function show(taken){const T=new Set(taken||[]),tot={},left={},known=!!taken;
-  for(const [id,p] of seats){tot[p]=(tot[p]||0)+1;if(!T.has(id))left[p]=(left[p]||0)+1}
-  $('#tiers').innerHTML=[100,50,30,25].map(p=>{const L=left[p]||0,pct=Math.round(L/tot[p]*100);
-    return`<tr><td><span class="dot" style="background:${COL[p]}"></span><span class="price">$${p}${p==100?' VIP':''}</span></td><td class="hide-s">${AREA[p]}</td>
-    <td class="num">${known?(L?`<span class="left">${L}</span> <span class="note">/ ${tot[p]}</span>`:'<span class="out">已售完 Sold out</span>'):'<span class="note">—</span>'}</td>
-    <td class="hide-s"><div class="meter" aria-hidden="true"><i style="width:${known?pct:0}%;background:${COL[p]}"></i></div></td></tr>`}).join('');
-  const all=Object.values(left).reduce((a,b)=>a+b,0);
-  $('#total').innerHTML=known?`<span>目前共余 <b>${all}</b> 张</span><span>${all} of ${seats.length} seats left</span>`:''}
-async function refresh(){try{const r=await (await fetch(API)).json();if(!r.ok)throw 0;show(r.taken);if(r.paypalAccount)$('#acct').textContent=r.paypalAccount;
-  $('#mode').textContent='余票实时更新 Live · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-  catch(e){show(null);$('#mode').textContent='暂时无法读取余票，请稍后刷新，或致电订票联系人。Seats left are unavailable right now.'}}
-show(null);refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-}
-</script>
 </body>
 </html>

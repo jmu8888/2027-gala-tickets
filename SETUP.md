@@ -64,7 +64,7 @@ The old PayPal Script Properties (`PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`) are no lo
   - **取消订单:** the seats go straight back on sale.
 - **出票信息 (tickets issued):** every paid order, with seats, amount, payment method and time, and whether the pickup email was sent. **补发邮件** sends it again.
 - **已过期 / 已取消:** expired and cancelled orders. An expired order can still be taken: use 已收到款 → 出票, or restore it with 恢复订座. Both only work if the seats are still free.
-- **选座售票 (sell seats):** a seat map. Staff select seats, then 售出 → 出票 (paid now or a $0 comp: a 已付款 order and the pickup email), 订座待付款 (a booking held until paid or cancelled, with the booking email), 设为预留 (reserved; the public sees them as sold) or 释放. Reserved seats live in the `blocked` tab. The public page (index.html) only shows show info and seats left; bookings need a staff login. OnlineTicket.html now just redirects here.
+- **选座售票 (sell seats):** a seat map. Staff select seats, then 售出 → 出票 (paid now or a $0 comp: a 已付款 order and the pickup email), 订座待付款 (a booking held until paid or cancelled, with the booking email), 设为预留 (reserved; the public sees them as sold) or 释放. Reserved seats live in the `blocked` tab. The public page (index.html) only shows show info, prices and ticket contacts (no seats left); bookings need a staff login. OnlineTicket.html now just redirects here.
 - **留言板 (message board):** notes between ticket staff, stored in the `board` tab.
 
 Every staff action is stamped with the person's name in the order's 备注 column.
