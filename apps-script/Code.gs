@@ -63,13 +63,13 @@ function catalog_() {
 // New columns only ever go at the end, so existing rows keep lining up.
 const COLS = {
   orders: ['orderNo', 'status', 'createdAt', 'name', 'email', 'phone', 'payMethod', 'seats', 'count', 'subtotal', 'discount', 'total', 'note', 'source', 'paypalTxn', 'paidAt', 'createdMs', 'holdUntil', 'notifiedAt'],
-  blocked: ['seat', 'reason'],
+  blocked: ['seat', 'reason', 'by', 'at'],
   staff: ['user', 'password', 'name', 'active'],
   board: ['at', 'by', 'text'],
 };
 const HEAD = {
   orders: ['订单号 orderNo', '状态 status', '下单时间 createdAt', '姓名 name', '邮箱 email', '电话 phone', '付款方式 payMethod', '座位 seats', '张数 count', '原价 subtotal', '折扣 discount', '应付 total', '备注 note', '来源 source', 'PayPal 交易号（可填）txn', '付款时间 paidAt', '(系统 system)', '保留至 holdUntil', '取票通知 notifiedAt'],
-  blocked: ['座位 seat', '原因 reason'],
+  blocked: ['座位 seat', '原因 reason', '设置人 by', '时间 at'],
   staff: ['账号 user', '密码 password', '姓名 name', '启用 active (是/否)'],
   board: ['时间 at', '留言人 by', '内容 text'],
 };
@@ -281,6 +281,10 @@ function admin_(req) {
     case 'adminExtend': return adminSet_(me, String(req.orderNo || ''), 'extend', '');
     case 'adminResend': return adminSet_(me, String(req.orderNo || ''), 'resend', '');
     case 'adminPost': return adminPost_(me, clean_(req.text, 1000));
+    case 'adminSeats': return adminSeats_();
+    case 'adminReserve': return adminReserve_(me, req.seats, clean_(req.reason, 120));
+    case 'adminRelease': return adminRelease_(me, req.seats);
+    case 'adminSellReserved': return adminSellReserved_(me, req);
     case 'adminLogout': CacheService.getScriptCache().remove('adm_' + req.token); return {};
     default: throw new Error('unknown action');
   }
@@ -382,6 +386,71 @@ function adminSet_(me, orderNo, what, note) {
   throw new Error('unknown');
 }
 
+/* ---- 预留座位 reserved seats (the blocked tab): buyers see them as sold ---- */
+
+function adminSeats_() {
+  const st = seatStatus_(), sold = new Set(st.sold);
+  const reserved = rows_('blocked').map(b => ({ seat: String(b.seat).trim().toUpperCase(), reason: String(b.reason || ''), by: String(b.by || ''), at: String(b.at || '') })).filter(b => b.seat);
+  const rs = new Set(reserved.map(b => b.seat));
+  return { reserved, sold: st.sold.filter(x => !rs.has(x)), held: st.taken.filter(x => !sold.has(x)) };
+}
+function seatArg_(list) {
+  const cat = catalog_(), seats = Array.from(new Set((list || []).map(x => String(x).trim().toUpperCase()).filter(Boolean)));
+  if (!seats.length) throw new Error('请先在座位图上选座位。');
+  const bad = seats.filter(x => !cat[x]);
+  if (bad.length) throw new Error('这些座位不在售票范围内：' + bad.join(' '));
+  return seats;
+}
+function adminReserve_(me, list, reason) {
+  const seats = seatArg_(list), taken = new Set(seatStatus_().taken);
+  const busy = seats.filter(x => taken.has(x));
+  if (busy.length) throw new Error('这些座位已售出、已被订或已预留，不能设为预留：' + busy.join(' '));
+  const sh = sheet_('blocked'), at = fmt_(new Date());
+  sh.getRange(sh.getLastRow() + 1, 1, seats.length, 4).setValues(seats.map(x => [x, reason || '预留', me.name, at]));
+  return { count: seats.length };
+}
+/** Deletes these seats' rows from the blocked tab. Returns the seats actually removed. */
+function unblock_(seats) {
+  const want = new Set(seats), sh = sheet_('blocked'), v = sh.getDataRange().getValues(), gone = [];
+  for (let r = v.length - 1; r >= 1; r--) {
+    const x = String(v[r][0]).trim().toUpperCase();
+    if (want.has(x)) { sh.deleteRow(r + 1); gone.push(x); }
+  }
+  return gone;
+}
+function adminRelease_(me, list) {
+  const seats = seatArg_(list), gone = unblock_(seats);
+  const miss = seats.filter(x => gone.indexOf(x) < 0);
+  if (miss.length && !gone.length) throw new Error('这些座位不是预留座位：' + miss.join(' '));
+  return { count: new Set(gone).size, skipped: miss };
+}
+/** Sell reserved seats to someone: creates a 已付款 order (or a 赠票 comp at $0) and emails the pickup notice. */
+function adminSellReserved_(me, req) {
+  const seats = seatArg_(req.seats), reservedSet = new Set(rows_('blocked').map(b => String(b.seat).trim().toUpperCase()));
+  const notRes = seats.filter(x => !reservedSet.has(x));
+  if (notRes.length) throw new Error('这些座位不是预留座位：' + notRes.join(' '));
+  const name = clean_(req.name, 80), email = clean_(req.email, 120), phone = clean_(req.phone, 40);
+  if (!name) throw new Error('请填写观众姓名。');
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('邮箱格式不对。');
+  const comp = !!req.comp, cat = catalog_();
+  const method = comp ? '赠票 Comp' : (METHODS.indexOf(req.payMethod) >= 0 ? req.payMethod : '');
+  if (!method) throw new Error('请选择收款方式。');
+  const sub = seats.reduce((a, x) => a + cat[x].p, 0);
+  const disc = comp ? sub : (seats.length >= CONFIG.GROUP_MIN ? Math.round(sub * CONFIG.GROUP_DISCOUNT * 100) / 100 : 0);
+  unblock_(seats);
+  const now = new Date();
+  const o = {
+    orderNo: 'HF27-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(), status: ST.paid, createdAt: fmt_(now), name, email, phone,
+    payMethod: method, seats: seats.join(' '), count: seats.length, subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100,
+    note: fmt_(now) + ' 预留座位售出 by ' + me.name + (req.note ? '：' + clean_(req.note, 200) : ''), source: 'staff',
+    paypalTxn: '', paidAt: fmt_(now), createdMs: now.getTime(), holdUntil: '', notifiedAt: email ? '' : '（无邮箱，未发送）',
+  };
+  sheet_('orders').appendRow(COLS.orders.map(k => o[k]));
+  SpreadsheetApp.flush();
+  if (email) notifyPaid_();
+  return { orderNo: o.orderNo, emailed: !!email, total: o.total };
+}
+
 function adminPost_(me, text) {
   if (!text) throw new Error('留言不能为空。');
   sheet_('board').appendRow([fmt_(new Date()), me.name, text]);
@@ -420,7 +489,7 @@ function mailExpired_(o, cat) {
 }
 function mailPickup_(o, cat) {
   send_(o, `【2027华府春晚】取票通知 Ticket pickup ${o.orderNo}`,
-    `<p style="color:#1f7a4f"><b>已收到您的付款，以下座位已为您售出。We have received your payment; these seats are yours.</b></p>
+    `<p style="color:#1f7a4f"><b>${String(o.payMethod).indexOf('赠票') === 0 ? '以下座位为赠票，已为您保留。These complimentary seats are reserved for you.' : '已收到您的付款，以下座位已为您售出。We have received your payment; these seats are yours.'}</b></p>
 ${seatsHtml_(o, cat)}${totalHtml_(o)}<p><b>${esc_(CONFIG.PICKUP)}</b></p>`);
 }
 

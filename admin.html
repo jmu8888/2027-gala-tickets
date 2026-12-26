@@ -13,7 +13,14 @@
 /* Ticket office back room: same red and gold as the public page, laid out like a box-office ledger. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#140d0e);--surf:light-dark(#faf6f4,#1e1517);--ink:light-dark(#1f1416,#f3eae8);--mut:light-dark(#6d5f60,#ab9d9c);--line:light-dark(#eadfdc,#3a2c2e);
---red:#9b1b1f;--gold:#f2c867;--acc:light-dark(#9b1b1f,#ff7a6b);--ok:light-dark(#1f7a4f,#5cc48f);--warn:light-dark(#b25e00,#f0a24a);--bad:light-dark(#c62828,#ff6b6b)}
+--red:#9b1b1f;--gold:#f2c867;--acc:light-dark(#9b1b1f,#ff7a6b);--ok:light-dark(#1f7a4f,#5cc48f);--warn:light-dark(#b25e00,#f0a24a);--bad:light-dark(#c62828,#ff6b6b);
+--p100:light-dark(#d23a2a,#ff6b57);--p50:light-dark(#1f9a6b,#3cc48c);--p30:light-dark(#2f6fd6,#6c9cf0);--p25:light-dark(#d9a21b,#e6b740);
+--sold:light-dark(#d9d1cf,#3d3234);--held:light-dark(#efe3c4,#4a3f2a);--sel:light-dark(#1f1416,#ffffff);--rsv:light-dark(#7b3fb0,#b98ae6)}
+.rmap{border:1px solid var(--line);border-radius:14px;background:var(--surf);overflow:auto;-webkit-overflow-scrolling:touch}
+.rmap svg{display:block;width:100%;min-width:640px;height:auto;touch-action:manipulation}.rmap rect.s{cursor:pointer}.rmap rect.x{cursor:not-allowed}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:8px 0}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rbar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rbar .sum{flex:1 1 220px;font-size:14px}.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.chk input{width:auto;min-height:0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
@@ -94,6 +101,29 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:(+n)%1?2:0,maximumFractionDigits:2});
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+const ORCH=[['A',[[1,4,30],[5,20,50],[21,24,30]]],['B',[[1,5,30],[6,21,50],[22,26,30]]],['C',[[1,5,30],[6,21,50],[22,26,30]]],
+['D',[[1,6,30],[7,24,100],[25,30,30]]],['E',[[1,9,30],[10,28,100],[29,37,30]],'guest'],['F',[[1,9,30],[10,29,100],[30,38,30]]],
+['G',[[1,9,30],[10,28,100],[29,37,30]],'wc'],['H',[[1,12,30],[13,32,100],[33,44,30]]],['J',[[1,12,25],[13,33,50],[34,45,25]]],
+['K',[[1,13,25],[14,35,50],[36,48,25]]],['L',[[1,14,25],[15,37,30],[38,51,25]]],['M',[[1,12,25],[13,36,30],[37,47,25]]],
+['N',[[1,12,25],[13,37,30],[38,49,25]]],['P',[[1,16,25],[17,40,25],[41,56,25]]],['Q',[[1,16,25],[17,42,25],[43,59,25]]],
+['R',[[1,17,25],[18,43,25],[44,60,25]]]];
+const UP=[['AA',[[1,14,25],[15,42,30],[43,56,25]]],['BB',[[1,14,25],[15,42,30],[43,56,25]]],['CC',[[1,13,25],[14,41,30],[42,54,25]]],
+['DD',[[1,15,25],[16,43,30],[44,58,25]]],['EE',[[1,60,25]]],['FF',[[1,58,25]]],['GG',[[1,58,25]]],['HH',[[1,60,25]]],['JJ',[[1,58,25]]]];
+const P=11,SZ=9,AG=14,CX=450,CY=1158;
+const SEATS=new Map(),ROWS=[];
+ORCH.forEach(([r,segs,flag],i)=>{const R=420+i*17,seq=[];
+  if(flag=='wc')seq.push({n:101,wc:1},{n:102,wc:1},'gap');
+  segs.forEach((g,k)=>{if(k)seq.push('gap');for(let n=g[0];n<=g[1];n++)seq.push({n,p:g[2]})});
+  if(flag=='wc')seq.push('gap',{n:138,wc:1},{n:139,wc:1});
+  const L=seq.reduce((a,x)=>a+(x=='gap'?AG:P),0);let t=-L/2;
+  for(const x of seq){if(x=='gap'){t+=AG;continue}const th=(t+P/2)/R,id=r+'-'+x.n;
+    SEATS.set(id,{id,row:r,n:x.n,p:x.wc?30:x.p,x:CX+R*Math.sin(th),y:CY-R*Math.cos(th),a:th*180/Math.PI,guest:flag=='guest',wc:!!x.wc});t+=P}
+  ROWS.push({r,lab:[-L/2-11,L/2+11].map(v=>[CX+R*Math.sin(v/R),CY-R*Math.cos(v/R)])})});
+UP.forEach(([r,segs],j)=>{const n=segs[segs.length-1][1],L=n*P,y=432-j*15;
+  segs.forEach(g=>{for(let k=g[0];k<=g[1];k++){const id=r+'-'+k;SEATS.set(id,{id,row:r,n:k,p:g[2],x:CX-L/2+(k-.5)*P,y,a:0,guest:false,wc:false})}});
+  ROWS.push({r,lab:[[CX-L/2-13,y],[CX+L/2+13,y]]})});
+const PR={100:'var(--p100)',50:'var(--p50)',30:'var(--p30)',25:'var(--p25)'};
+let seatData=null,pick=new Set();
 let token=ss.get('g27-admin'),data=null,tab=ss.get('g27-admin-tab')||'pending',q='',busy=false;
 async function call(action,body={}){
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body})});
@@ -109,13 +139,13 @@ function bindLogin(){$('#login').onsubmit=async e=>{e.preventDefault();const b=e
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'adminLogin',user:$('#lu').value,pass:$('#lp').value})}).then(r=>r.json());
     if(!r.ok)throw new Error(r.error);token=r.token;ss.set('g27-admin',token);await load()}
   catch(err){$('#lErr').textContent=err.message||'无法连接，请稍后再试。';b.disabled=false;b.textContent='登录 Log in'}}}
-async function load(quiet){try{data=await call('adminData');$('#who').hidden=false;$('#meName').textContent=data.me;render()}catch(e){if(!quiet&&token)toast(e.message)}}
+async function load(quiet){try{const [d,sd]=await Promise.all([call('adminData'),tab=='seats'?call('adminSeats'):Promise.resolve(null)]);data=d;if(sd)seatData=sd;$('#who').hidden=false;$('#meName').textContent=data.me;render()}catch(e){if(!quiet&&token)toast(e.message)}}
 const pill=s=>`<span class="pill ${{'已预订':'p-res','待付款':'p-res','已付款':'p-paid','已过期':'p-exp','已取消':'p-can'}[s]||'p-exp'}">${esc(s)}</span>`;
 const match=o=>!q||[o.orderNo,o.name,o.email,o.phone,o.seats.join(' '),o.note].join(' ').toLowerCase().includes(q);
 function render(){
   const O=data.orders,pend=O.filter(o=>o.status=='已预订'||o.status=='待付款'),paid=O.filter(o=>o.status=='已付款'),other=O.filter(o=>o.status=='已过期'||o.status=='已取消');
   const sum=a=>a.reduce((x,o)=>x+o.total,0),seatsOf=a=>a.reduce((x,o)=>x+o.count,0);
-  const tabs=[['pending','待付款订单',pend.length],['issued','出票信息',paid.length],['other','已过期 / 已取消',other.length],['board','留言板',data.board.length]];
+  const tabs=[['pending','待付款订单',pend.length],['issued','出票信息',paid.length],['other','已过期 / 已取消',other.length],['seats','预留座位',seatData?seatData.reserved.length:''],['board','留言板',data.board.length]];
   const list={pending:pend,issued:paid,other}[tab]||[];
   const shown=list.filter(match).sort((a,b)=>tab=='pending'?String(a.holdUntil||'9').localeCompare(String(b.holdUntil||'9')):String(b.paidAt||b.createdAt).localeCompare(String(a.paidAt||a.createdAt)));
   $('#app').innerHTML=`<div class="kpis">
@@ -125,9 +155,10 @@ function render(){
     <div class="kpi"><b>${money(sum(pend))}</b><span>待收款 Awaiting</span></div>
     <div class="kpi"><b>${data.seatsOnSale-data.taken}</b><span>剩余可选座位 Seats left</span></div></div>
   <div class="tabs" role="tablist">${tabs.map(([k,t,n])=>`<button role="tab" data-tab="${k}" aria-selected="${tab==k}">${t}<span class="n">${n}</span></button>`).join('')}</div>
-  ${tab=='board'?boardHtml():`<div class="bar"><input id="q" type="search" placeholder="搜索订单号、姓名、邮箱、电话、座位 Search" value="${esc(q)}"><button class="btn ghost" id="rf">刷新 Refresh</button><span class="meta">更新于 ${esc(data.now.slice(11,16))}</span></div>
+  ${tab=='seats'?seatsHtml():tab=='board'?boardHtml():`<div class="bar"><input id="q" type="search" placeholder="搜索订单号、姓名、邮箱、电话、座位 Search" value="${esc(q)}"><button class="btn ghost" id="rf">刷新 Refresh</button><span class="meta">更新于 ${esc(data.now.slice(11,16))}</span></div>
   ${tab=='issued'?issuedHtml(shown):`<div class="cards">${shown.map(card).join('')||'<p class="empty">没有订单。No orders here.</p>'}</div>`}`}`;
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;ss.set('g27-admin-tab',tab);render()});
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;ss.set('g27-admin-tab',tab);if(tab=='seats'&&!seatData){render();load()}else render()});
+  if(tab=='seats')bindSeats();
   const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value.trim().toLowerCase();const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
   const rf=$('#rf');if(rf)rf.onclick=()=>load();
   document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.no));
@@ -149,6 +180,78 @@ function issuedHtml(a){if(!a.length)return'<p class="empty">还没有出票的�
   <td>${esc(o.payMethod)}<br><span class="meta">${esc(String(o.paidAt).slice(0,16))}</span></td>
   <td class="${sent?'':'warn'}">${sent?'已发送 '+esc(o.notifiedAt.slice(5,16)):esc(o.notifiedAt||'未发送')}</td>
   <td>${o.email?`<button class="btn ghost" data-act="resend" data-no="${esc(o.orderNo)}">补发邮件</button>`:''} <button class="btn ghost" data-act="cancel" data-no="${esc(o.orderNo)}">取消</button></td></tr>`}).join('')}</tbody></table></div>`}
+/* ---- 预留座位 ---- */
+function seatState(id){const s=SEATS.get(id);if(s.guest)return'guest';if(!seatData)return'open';
+  if(seatData._r.has(id))return'rsv';if(seatData._s.has(id))return'sold';if(seatData._h.has(id))return'held';return'open'}
+function prepSeats(){if(!seatData||seatData._r)return;seatData._r=new Map(seatData.reserved.map(b=>[b.seat,b]));seatData._s=new Set(seatData.sold);seatData._h=new Set(seatData.held);
+  for(const id of [...pick]){const st=seatState(id);if(st!='open'&&st!='rsv')pick.delete(id)}}
+function pickKind(){let o=0,r=0;for(const id of pick)seatState(id)=='rsv'?r++:o++;return{o,r}}
+function mapSvg(){let h=`<path d="M310 784 Q450 756 590 784 L578 812 Q450 788 322 812Z" fill="var(--red)"/><text x="450" y="802" text-anchor="middle" font-size="12" fill="#f2c867" font-weight="700">舞台 STAGE</text>
+  <text x="450" y="292" text-anchor="middle" font-size="12" fill="var(--mut)">楼座 Upper · AA–JJ</text><line x1="110" y1="448" x2="790" y2="448" stroke="var(--line)" stroke-width="2"/>
+  <text x="450" y="468" text-anchor="middle" font-size="12" fill="var(--mut)">第一层 Orchestra · A–R</text>`;
+  for(const ro of ROWS)for(const [x,y] of ro.lab)h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--mut)">${ro.r}</text>`;
+  for(const s of SEATS.values()){const st=seatState(s.id),on=pick.has(s.id);
+    const fill=on?'var(--sel)':st=='open'?PR[s.p]:st=='rsv'?'var(--rsv)':st=='held'?'var(--held)':st=='guest'?'none':'var(--sold)';
+    const can=st=='open'||st=='rsv',b=seatData&&seatData._r.get(s.id);
+    const tip=`${s.row}排 ${s.n}号 $${s.p}`+({rsv:' 预留'+(b&&b.reason?'：'+b.reason:''),sold:' 已售',held:' 已订待付款',guest:' 嘉宾席（不在售票范围）'}[st]||'');
+    h+=`<rect class="s${can?'':' x'}" data-seat="${s.id}" x="${(s.x-SZ/2).toFixed(1)}" y="${(s.y-SZ/2).toFixed(1)}" width="${SZ}" height="${SZ}" rx="${s.wc?4.5:2}" fill="${fill}"${st=='guest'?' stroke="var(--mut)"':''}${st=='rsv'&&!on?' stroke="var(--bg)" stroke-width=".8"':''} transform="rotate(${s.a.toFixed(1)} ${s.x.toFixed(1)} ${s.y.toFixed(1)})"><title>${esc(tip)}</title></rect>`;
+    if(s.wc)h+=`<text x="${s.x.toFixed(1)}" y="${(s.y+2.6).toFixed(1)}" text-anchor="middle" font-size="7" fill="#fff" pointer-events="none">♿</text>`}
+  return`<svg id="rsvMap" viewBox="80 262 740 560" role="img" aria-label="座位图">${h}</svg>`}
+function seatsHtml(){if(!seatData)return'<p class="empty">正在读取座位… Loading seats…</p>';prepSeats();
+  const groups={};for(const b of seatData.reserved)(groups[b.reason||'预留']=groups[b.reason||'预留']||[]).push(b);
+  const k=pickKind(),sel=[...pick].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  return`<p class="meta" style="margin:0 0 6px">点座位选中，再点一次取消。可选“可售”座位设为预留，或选紫色的预留座位来释放或售出。观众那边预留座位显示为已售，不能选。</p>
+  <div class="bar"><input id="seatIn" placeholder="也可以输入座位，如 F-10 F-11 或 F-10~F-15" autocomplete="off"><button class="btn ghost" id="seatAdd">加入选择</button><button class="btn ghost" id="rf">刷新 Refresh</button></div>
+  <div class="legend"><span><i style="background:var(--p100)"></i>$100</span><span><i style="background:var(--p50)"></i>$50</span><span><i style="background:var(--p30)"></i>$30</span><span><i style="background:var(--p25)"></i>$25</span>
+   <span><i style="background:var(--rsv)"></i>预留 Reserved</span><span><i style="background:var(--sel)"></i>已选 Selected</span><span><i style="background:var(--sold)"></i>已售 Sold</span><span><i style="background:var(--held)"></i>已订待付款</span></div>
+  <div class="rmap">${mapSvg()}</div>
+  <div class="rbar"><div class="sum">${pick.size?`已选 <b>${pick.size}</b> 个：${k.o?`可售 ${k.o}`:''}${k.o&&k.r?'，':''}${k.r?`预留 ${k.r}`:''}<br><span class="meta">${esc(sel.join(' '))}</span>`:'<span class="meta">还没选座位。</span>'}</div>
+   <button class="btn" id="rsvSet" ${k.o&&!k.r?'':'disabled'}>设为预留</button><button class="btn ok" id="rsvSell" ${k.r&&!k.o?'':'disabled'}>售出预留座位</button><button class="btn ghost" id="rsvFree" ${k.r&&!k.o?'':'disabled'}>释放</button><button class="btn ghost" id="rsvClr" ${pick.size?'':'disabled'}>清除选择</button></div>
+  ${k.o&&k.r?'<p class="meta warn" style="margin:0">同时选了可售和预留座位：请只选一种再操作。</p>':''}
+  <h3 style="margin:18px 0 6px">预留座位清单（${seatData.reserved.length} 个）</h3>
+  ${Object.keys(groups).length?`<div class="scroll"><table><thead><tr><th>原因 / 用途</th><th>座位</th><th>设置人</th><th></th></tr></thead><tbody>${Object.entries(groups).map(([r,a])=>`<tr><td>${esc(r)}</td><td>${a.map(b=>esc(b.seat)).join(' ')}<br><span class="meta">${a.length} 个</span></td><td class="meta">${esc([...new Set(a.map(b=>b.by).filter(Boolean))].join('、'))}</td><td><button class="btn ghost" data-grp="${esc(r)}">选中这组</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">目前没有预留座位。</p>'}`}
+function parseSeats(t){const out=[],bad=[];
+  for(const tok of String(t).toUpperCase().replace(/[，,;；、]/g,' ').split(/\s+/).filter(Boolean)){
+    const m=tok.match(/^([A-Z]{1,2})-?(\d+)(?:[~～–-]+(?:[A-Z]{1,2}-?)?(\d+))?$/);
+    if(!m){bad.push(tok);continue}const a=+m[2],b=m[3]?+m[3]:a;
+    for(let n=Math.min(a,b);n<=Math.max(a,b);n++){const id=m[1]+'-'+n;SEATS.has(id)?out.push(id):bad.push(id)}}
+  return{out,bad}}
+function bindSeats(){if(!seatData)return;
+  const m=$('#rsvMap');if(m)m.onclick=e=>{const id=e.target.dataset&&e.target.dataset.seat;if(!id)return;const st=seatState(id);
+    if(st!='open'&&st!='rsv'){toast(id+(st=='guest'?' 是嘉宾席，不在售票范围。':' 已售出或已被订，不能选。'));return}
+    pick.has(id)?pick.delete(id):pick.add(id);render()};
+  $('#seatAdd').onclick=()=>{const {out,bad}=parseSeats($('#seatIn').value);let skip=[];
+    for(const id of out){const st=seatState(id);st=='open'||st=='rsv'?pick.add(id):skip.push(id)}render();
+    if(bad.length||skip.length)toast((bad.length?'找不到：'+bad.slice(0,8).join(' ')+' ':'')+(skip.length?'已售或已订，跳过：'+skip.slice(0,8).join(' '):''))};
+  $('#seatIn').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('#seatAdd').click()}};
+  $('#rsvClr').onclick=()=>{pick.clear();render()};
+  document.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>{pick.clear();seatData.reserved.filter(x=>(x.reason||'预留')==b.dataset.grp).forEach(x=>pick.add(x.seat));render()});
+  const list=()=>[...pick].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),total=()=>list().reduce((a,id)=>a+SEATS.get(id).p,0);
+  const head=()=>`<p style="margin:0"><b>${pick.size} 个座位</b> · 票面 ${money(total())}<br><span class="meta">${esc(list().join(' '))}</span></p>`;
+  const done=async msg=>{pick.clear();seatData=null;toast(msg);await load()};
+  $('#rsvSet').onclick=()=>dialog(`<h2>设为预留</h2>${head()}
+    <label>原因 / 用途（建议填写，例如：赞助商、演员家属、工作人员）<input id="dn" maxlength="120" placeholder="预留"></label>
+    <p class="meta" style="margin:0">设为预留后，观众网页上这些座位显示为已售，不能选。</p><p class="err" id="dErr"></p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">确认预留</button></div>`,
+    async()=>{const r=await call('adminReserve',{seats:list(),reason:$('#dn').value});await done('已预留 '+r.count+' 个座位。')});
+  $('#rsvFree').onclick=()=>dialog(`<h2>释放预留座位</h2>${head()}<p class="meta" style="margin:0">释放后这些座位马上回到可售，观众可以在网上选。</p><p class="err" id="dErr"></p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">确认释放</button></div>`,
+    async()=>{const r=await call('adminRelease',{seats:list()});await done('已释放 '+r.count+' 个座位。')});
+  $('#rsvSell').onclick=()=>{const n=pick.size,sub=total(),disc=n>=10?sub*.2:0;
+    dialog(`<h2>售出预留座位</h2>${head()}
+    <label>观众姓名 Name<input id="sn" maxlength="80" required></label>
+    <label>电子邮件（填了就自动发取票通知）<input id="se" type="email" maxlength="120"></label>
+    <label>电话（可选）<input id="sp" maxlength="40"></label>
+    <label>收款方式<select id="dm">${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
+    <label class="chk"><input type="checkbox" id="sc"> 赠票（$0，不收款）</label>
+    <label>备注（可选，例如支票号）<input id="dn" maxlength="200"></label>
+    <p class="meta" style="margin:0" id="sAmt">应收 ${money(sub-disc)}${disc?'（团体八折）':''}。确认后生成一张“已付款”订单，座位从预留变为已售。</p><p class="err" id="dErr"></p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn ok" id="dok">确认售出</button></div>`,
+    async()=>{const name=$('#sn').value.trim();if(!name)throw new Error('请填写观众姓名。');
+      const r=await call('adminSellReserved',{seats:list(),name,email:$('#se').value.trim(),phone:$('#sp').value,payMethod:$('#dm').value,comp:$('#sc').checked,note:$('#dn').value});
+      await done('已售出，订单号 '+r.orderNo+(r.emailed?'，取票通知已发送。':'（没有邮箱，未发邮件）。'))});
+    $('#sc').onchange=()=>{const c=$('#sc').checked;$('#dm').disabled=c;$('#sAmt').firstChild.textContent=c?'赠票，不收款。':'应收 '+money(sub-disc)+(disc?'（团体八折）':'')+'。'};
+    $('#sAmt').innerHTML=`<span>应收 ${money(sub-disc)}${disc?'（团体八折）':''}。</span>确认后生成一张“已付款”订单，座位从预留变为已售。`}}
 function boardHtml(){return`<div class="board"><form class="post" id="postForm"><textarea id="pt" maxlength="1000" placeholder="写留言给售票组同事… Message the ticket team"></textarea><button class="btn">发送</button></form>
   ${data.board.map(m=>`<div class="msg"><b>${esc(m.by)}</b><small>${esc(String(m.at).slice(0,16))}</small><p>${esc(m.text)}</p></div>`).join('')||'<p class="empty">还没有留言。</p>'}</div>`}
 function dialog(html,onOk){$('#dlgBody').innerHTML=html;$('#dlg').classList.add('on');$('#dx').onclick=()=>$('#dlg').classList.remove('on');
@@ -175,7 +278,7 @@ $('#dlg').addEventListener('click',e=>{if(e.target.id=='dlg')$('#dlg').classList
 document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#dlg').classList.remove('on')});
 bindLogin();
 if(token)load();
-setInterval(()=>{if(token&&!document.hidden&&!$('#dlg').classList.contains('on')&&!['pt','q','dn'].includes(document.activeElement?.id))load(true)},60000);
+setInterval(()=>{if(token&&!document.hidden&&!$('#dlg').classList.contains('on')&&!['pt','q','dn','seatIn'].includes(document.activeElement?.id))load(true)},60000);
 }
 </script>
 </body>

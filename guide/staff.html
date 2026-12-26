@@ -78,12 +78,13 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text
 
   <section class="panel">
     <h2><span class="n">2</span>页面一览</h2>
-    <p>顶部是汇总数字：<b>已出票座位、已收款、待付款座位、待收款、剩余可选座位</b>。下面有四个栏目：</p>
+    <p>顶部是汇总数字：<b>已出票座位、已收款、待付款座位、待收款、剩余可选座位</b>。下面有五个栏目：</p>
     <table>
       <tr><th>栏目</th><th>内容</th></tr>
       <tr><td><b>待付款订单</b></td><td>观众已选座、还没付款的订单，按付款截止时间排序。超时的订单用橙色标出。</td></tr>
       <tr><td><b>出票信息</b></td><td>所有已付款的订单：座位、金额、付款方式、时间，以及取票通知邮件是否已发送。</td></tr>
       <tr><td><b>已过期 / 已取消</b></td><td>超过 2 小时未付款而自动释放的订单，以及已取消的订单。</td></tr>
+      <tr><td><b>预留座位</b></td><td>座位图：把座位设为预留、释放预留座位，或把预留座位售出（含赠票）。</td></tr>
       <tr><td><b>留言板</b></td><td>售票人员之间互相留言。</td></tr>
     </table>
     <p>每个栏目上方都有<b>搜索框</b>，可以按订单号、姓名、邮箱、电话或座位号（如 J-14）查找。页面每分钟自动刷新，也可以点 <span class="ui">刷新</span>。</p>
@@ -140,17 +141,43 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text
   </section>
 
   <section class="panel">
-    <h2><span class="n">8</span>现场售票和赠票</h2>
+    <h2><span class="n">8</span>预留座位</h2>
+    <p>给赞助商、演员家属、工作人员等先留座位。<b>预留座位在观众的购票网页上显示为已售出，不能选。</b>打开 <span class="ui">预留座位</span> 栏，会看到整个座位图：</p>
+    <table>
+      <tr><th>颜色</th><th>意思</th></tr>
+      <tr><td><span class="dot" style="background:#d23a2a"></span><span class="dot" style="background:#1f9a6b"></span><span class="dot" style="background:#2f6fd6"></span><span class="dot" style="background:#d9a21b"></span>票价色</td><td>可售座位，可以设为预留</td></tr>
+      <tr><td><span class="dot" style="background:#7b3fb0"></span>紫色</td><td>预留座位，可以释放或售出</td></tr>
+      <tr><td><span class="dot" style="background:#1f1416"></span>黑色</td><td>您当前选中的座位</td></tr>
+      <tr><td><span class="dot" style="background:#d9d1cf"></span>灰色 / <span class="dot" style="background:#efe3c4"></span>浅黄</td><td>已售出 / 观众已订待付款，不能操作</td></tr>
+    </table>
+    <p><b>选座位：</b>在图上点一下选中，再点一下取消；鼠标停在座位上可以看到排号和预留原因。座位多时，也可以在上方输入框里输入，例如 <span class="ui">F-10 F-11</span> 或一段连号 <span class="ui">F-10~F-15</span>，再点 <span class="ui">加入选择</span>。</p>
+    <ol>
+      <li><b>设为预留：</b>选好可售座位，点 <span class="ui">设为预留</span>，填写原因或用途（例如“赞助商 ABC”），确认。座位马上变紫色，观众网页上变成已售。</li>
+      <li><b>释放：</b>选好紫色的预留座位，点 <span class="ui">释放</span>，确认。座位马上回到可售，观众可以在网上选。</li>
+      <li><b>售出预留座位：</b>选好紫色的预留座位，点 <span class="ui">售出预留座位</span>，填观众姓名、邮箱（可选）、电话，选收款方式；如果是赠票，勾选 <span class="ui">赠票</span>（$0，不收款）。确认后：
+        <ul>
+          <li>系统生成一张“已付款”订单，座位从预留变为已售，出现在 <span class="ui">出票信息</span> 里；</li>
+          <li>填了邮箱就自动发送取票通知（含座位号），没填邮箱就不发；</li>
+          <li>10 张及以上自动按团体八折计算金额。</li>
+        </ul>
+      </li>
+    </ol>
+    <p>页面下方的 <b>预留座位清单</b> 按原因分组，列出每组的座位和设置人。点 <span class="ui">选中这组</span> 就能一次选中整组，方便一起释放或售出。</p>
+    <div class="tip">一次只能对一种座位操作：如果同时选了可售座位和预留座位，按钮会变灰，请先 <span class="ui">清除选择</span> 再重新选。预留座位售出后如果再取消订单，座位会回到<b>可售</b>，不会回到预留。</div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="n">9</span>现场售票和赠票</h2>
     <ul>
       <li><b>现场或电话卖票：</b>直接在购票网站上帮观众选座订票，填观众的姓名和邮箱，再在管理网页上对这笔订单做“收款 → 出票”。</li>
-      <li><b>赞助商、演员预留座位或赠票：</b>请联系管理员，在售票表格里处理，座位会自动从网上下架。</li>
-      <li>每一步操作（收款、取消、延长、补发）都会自动记在订单备注里，写明操作人和时间，方便事后核对。</li>
+      <li><b>赞助商、演员预留座位或赠票：</b>用 <span class="ui">预留座位</span> 栏先把座位留下，送票时再“售出预留座位”并勾选赠票（见第 8 步）。</li>
+      <li>每一步操作（收款、取消、延长、补发、预留、释放、售出）都会自动记在订单备注里，写明操作人和时间，方便事后核对。</li>
     </ul>
   </section>
 
   <section class="panel">
     <h2 style="font-size:17px">English summary</h2>
-    <p class="en">Open <b>jmu8888.github.io/2027-gala-tickets/admin.html</b> and log in with your own staff account (from the admin; never share it). <b>Awaiting payment:</b> confirm the money has arrived (PayPal activity of Ticket@cccaa.org, matched by order number and amount, or cash or check in hand), then tap <b>收款 → 出票</b>. The seats are marked sold and the buyer is emailed a pickup notice with seat numbers. <b>延长 2 小时</b> gives more time to pay. Unpaid bookings expire after 2 hours and their seats are released. <b>取消订单</b> returns the seats at once. Refunds are handled separately. <b>出票信息</b> lists every paid order. Use <b>补发邮件</b> to resend the pickup email. The <b>留言板</b> is for staff notes. Every action is logged with your name.</p>
+    <p class="en">Open <b>jmu8888.github.io/2027-gala-tickets/admin.html</b> and log in with your own staff account (from the admin; never share it). <b>Awaiting payment:</b> confirm the money has arrived (PayPal activity of Ticket@cccaa.org, matched by order number and amount, or cash or check in hand), then tap <b>收款 → 出票</b>. The seats are marked sold and the buyer is emailed a pickup notice with seat numbers. <b>延长 2 小时</b> gives more time to pay. Unpaid bookings expire after 2 hours and their seats are released. <b>取消订单</b> returns the seats at once. Refunds are handled separately. <b>出票信息</b> lists every paid order. Use <b>补发邮件</b> to resend the pickup email. <b>预留座位</b> shows the seat map: select open seats and tap <b>设为预留</b> to hold them (buyers see them as sold), select purple reserved seats to <b>释放</b> (release back to sale) or <b>售出预留座位</b> (sell, or tick 赠票 for a $0 comp; a paid order is created and the pickup email is sent if an email is given). The <b>留言板</b> is for staff notes. Every action is logged with your name.</p>
   </section>
 
   <footer>2027《华府春晚》售票组 · 咨询电话 余本智 202-271-2310</footer>
