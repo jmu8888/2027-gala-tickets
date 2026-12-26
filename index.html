@@ -265,7 +265,7 @@ async function submit(){const b=$('#payb');b.disabled=true;b.textContent='提交
 function result(o,email){const cat=id=>seats.get(id),st=o.status;
   const seatRow=id=>{const s=cat(id);return s?label(s)+' · '+fmt(s.p):esc(id)};
   const head={'已付款':'已付款，座位已售出 Paid: these seats are yours','已过期':'订座已过期 Booking expired','已取消':'订单已取消 Booking cancelled'}[st]||'订座成功，请付款 Seats reserved: please pay';
-  const body=st=='已付款'?`<div class="pay">取票通知（含座位号）已用电子邮件发给您。演出当天凭邮件或订单号到剧院大厅票务台取票。Your pickup notice with seat numbers has been emailed. On show day, pick up your tickets at the lobby ticket desk with that email or your order number.</div>`
+  const body=st=='已付款'?`<div class="pay">取票通知（含座位号）已用电子邮件发给您。演出当天下午 4:30 开始取票，地点在剧场前厅，请凭邮件或订单号取票。Your pickup notice with seat numbers has been emailed. Ticket pickup opens at 4:30 PM on show day in the theater lobby; bring that email or your order number.</div>`
     :st=='已过期'?`<div class="pay">此订单 ${cfg.holdHours} 小时内未确认付款，座位已释放。如您已付款，请致电 ${esc(cfg.contact)}。This booking expired. If you already paid, please call ${esc(cfg.contact)}.</div>`
     :st=='已取消'?''
     :`<div class="pay"><b style="color:var(--acc)">请在 ${esc(o.holdUntil||'')} 前付款（美东时间），逾期座位自动释放。Please pay by ${esc(o.holdUntil||'')} (Eastern time) or the seats are released.</b><br>${howToPay(o.payMethod,o.orderNo,o.total)}</div>`;

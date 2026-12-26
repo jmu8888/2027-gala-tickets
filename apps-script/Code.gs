@@ -29,7 +29,7 @@ const CONFIG = {
   HOLD_HOURS: 2,                        // unpaid bookings release their seats after this long
   PAYPAL_ACCOUNT: 'Ticket@cccaa.org',
   CONTACT: '余本智 202-271-2310',
-  PICKUP: '演出当天凭此邮件或订单号，到剧院大厅票务台取票。On show day, bring this email or your order number to the ticket desk in the theater lobby to pick up your tickets.',
+  PICKUP: '演出当天（2027年2月7日）下午 4:30 开始取票，地点在剧场前厅。请凭此邮件或订单号取票。Ticket pickup opens at 4:30 PM on show day (Feb 7, 2027) in the theater lobby. Bring this email or your order number.',
   SEND_EMAIL: true,
   TZ: 'America/New_York',
 };
