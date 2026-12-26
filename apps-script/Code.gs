@@ -64,10 +64,14 @@ function catalog_() {
 const COLS = {
   orders: ['orderNo', 'status', 'createdAt', 'name', 'email', 'phone', 'payMethod', 'seats', 'count', 'subtotal', 'discount', 'total', 'note', 'source', 'paypalTxn', 'paidAt', 'createdMs', 'holdUntil', 'notifiedAt'],
   blocked: ['seat', 'reason'],
+  staff: ['user', 'password', 'name', 'active'],
+  board: ['at', 'by', 'text'],
 };
 const HEAD = {
   orders: ['订单号 orderNo', '状态 status', '下单时间 createdAt', '姓名 name', '邮箱 email', '电话 phone', '付款方式 payMethod', '座位 seats', '张数 count', '原价 subtotal', '折扣 discount', '应付 total', '备注 note', '来源 source', 'PayPal 交易号（可填）txn', '付款时间 paidAt', '(系统 system)', '保留至 holdUntil', '取票通知 notifiedAt'],
   blocked: ['座位 seat', '原因 reason'],
+  staff: ['账号 user', '密码 password', '姓名 name', '启用 active (是/否)'],
+  board: ['时间 at', '留言人 by', '内容 text'],
 };
 const C = name => COLS.orders.indexOf(name) + 1; // 1-based column number in orders
 
@@ -93,13 +97,15 @@ function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.website) return json_({ ok: false, error: 'rejected' }); // bot trap field
-    if (req.action !== 'order') throw new Error('unknown action');
-    lock.waitLock(25000); // one booking at a time: no double-booking
-    const out = order_(req);
+    lock.waitLock(25000); // one change at a time: no double-booking
+    let out;
+    if (req.action === 'order') out = order_(req);
+    else if (String(req.action).indexOf('admin') === 0) out = admin_(req);
+    else throw new Error('unknown action');
     SpreadsheetApp.flush();
     return json_({ ok: true, ...out });
   } catch (err) {
-    return json_({ ok: false, error: String(err.message || err), conflicts: err.conflicts || undefined });
+    return json_({ ok: false, error: String(err.message || err), conflicts: err.conflicts || undefined, relogin: err.relogin || undefined });
   } finally { try { lock.releaseLock(); } catch (e2) {} }
 }
 
@@ -259,6 +265,129 @@ function clashes_(o, all, i, blocked, now) {
 }
 function flag_(sh, row, text) { sh.getRange(row, C('notifiedAt')).setValue(text).setBackground('#f4c7c3'); }
 
+/* ---------------- 票务管理 staff admin (admin.html) ---------------- */
+// Staff accounts live in the private "staff" tab of the Sheet, never in the web page or GitHub.
+// Login gives a session token kept 6 hours in the script cache; every admin action checks it.
+
+const SESSION_HOURS = 6; // Apps Script cache keeps entries at most 6 hours
+
+function admin_(req) {
+  if (req.action === 'adminLogin') return adminLogin_(String(req.user || '').trim(), String(req.pass || ''));
+  const me = session_(String(req.token || ''));
+  switch (req.action) {
+    case 'adminData': return adminData_(me);
+    case 'adminPay': return adminPay_(me, String(req.orderNo || ''), clean_(req.payMethod, 40), clean_(req.note, 200));
+    case 'adminCancel': return adminSet_(me, String(req.orderNo || ''), 'cancel', clean_(req.note, 200));
+    case 'adminExtend': return adminSet_(me, String(req.orderNo || ''), 'extend', '');
+    case 'adminResend': return adminSet_(me, String(req.orderNo || ''), 'resend', '');
+    case 'adminPost': return adminPost_(me, clean_(req.text, 1000));
+    case 'adminLogout': CacheService.getScriptCache().remove('adm_' + req.token); return {};
+    default: throw new Error('unknown action');
+  }
+}
+
+function adminLogin_(user, pass) {
+  const cache = CacheService.getScriptCache(), key = 'admfail_' + user.toLowerCase();
+  const fails = Number(cache.get(key) || 0);
+  if (fails >= 8) throw new Error('登录失败次数过多，请 15 分钟后再试。Too many attempts; try again in 15 minutes.');
+  const acct = rows_('staff').find(r => String(r.user).trim().toLowerCase() === user.toLowerCase() && String(r.active).trim() !== '否');
+  if (!user || !acct || String(acct.password) !== pass || !pass) {
+    cache.put(key, String(fails + 1), 900);
+    throw new Error('账号或密码不对。Wrong user name or password.');
+  }
+  cache.remove(key);
+  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  const me = { user: String(acct.user).trim(), name: String(acct.name || acct.user).trim() };
+  cache.put('adm_' + token, JSON.stringify(me), SESSION_HOURS * 3600);
+  return { token, name: me.name };
+}
+function session_(token) {
+  const hit = token && CacheService.getScriptCache().get('adm_' + token);
+  if (!hit) throw Object.assign(new Error('请重新登录。Please log in again.'), { relogin: true });
+  return JSON.parse(hit);
+}
+
+function adminData_(me) {
+  expire_();
+  const now = Date.now(), cat = catalog_();
+  const orders = rows_('orders').map(o => ({
+    orderNo: o.orderNo, status: String(o.status).trim(), createdAt: String(o.createdAt), name: o.name, email: o.email, phone: String(o.phone),
+    payMethod: o.payMethod, seats: seatList_(o.seats), seatLabels: seatList_(o.seats).map(s => cat[s] ? cat[s].label : s),
+    count: +o.count || seatList_(o.seats).length, subtotal: +o.subtotal || 0, discount: +o.discount || 0, total: +o.total || 0,
+    note: String(o.note), paidAt: String(o.paidAt), holdUntil: holdMs_(o) ? fmt_(new Date(holdMs_(o))) : '', overdue: !!holdMs_(o) && holdMs_(o) < now,
+    notifiedAt: String(o.notifiedAt), source: String(o.source),
+  }));
+  const board = rows_('board').slice(-200).reverse().map(m => ({ at: String(m.at), by: m.by, text: m.text }));
+  const st = seatStatus_();
+  return { me: me.name, orders, board, seatsOnSale: Object.keys(cat).length, sold: st.sold.length, taken: st.taken.length, now: fmt_(new Date()) };
+}
+
+function findOrder_(orderNo) {
+  const sh = sheet_('orders'), v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === orderNo) return { sh, row: i + 1, idx: i - 1, all: v.slice(1).map(r => obj_(COLS.orders, r)) };
+  throw new Error('找不到订单 ' + orderNo);
+}
+function addNote_(sh, row, text) {
+  const cur = String(sh.getRange(row, C('note')).getValue() || '');
+  sh.getRange(row, C('note')).setValue((cur ? cur + ' | ' : '') + text);
+}
+
+/** 收款 → 出票: mark paid, then send the pickup email with seat numbers. */
+function adminPay_(me, orderNo, payMethod, note) {
+  const f = findOrder_(orderNo), o = f.all[f.idx], st = String(o.status).trim();
+  if (st === ST.paid) throw new Error('此订单已经是已付款。Already paid.');
+  if (st === ST.cancelled) throw new Error('此订单已取消，不能收款。This order was cancelled.');
+  const blocked = rows_('blocked').map(b => String(b.seat).trim().toUpperCase());
+  const clash = clashes_(o, f.all, f.idx, blocked, Date.now());
+  if (clash.length) throw new Error('座位已被别的订单占用，不能出票：' + clash.join(' ') + '。请联系订票人换座或退款。');
+  f.sh.getRange(f.row, C('status')).setValue(ST.paid);
+  f.sh.getRange(f.row, C('paidAt')).setValue(fmt_(new Date()));
+  if (payMethod && METHODS.indexOf(payMethod) >= 0) f.sh.getRange(f.row, C('payMethod')).setValue(payMethod);
+  addNote_(f.sh, f.row, fmt_(new Date()) + ' 收款出票 by ' + me.name + (note ? '：' + note : ''));
+  SpreadsheetApp.flush();
+  notifyPaid_();
+  const sent = String(f.sh.getRange(f.row, C('notifiedAt')).getValue());
+  return { notified: sent, emailed: /^\d{4}-/.test(sent) };
+}
+
+function adminSet_(me, orderNo, what, note) {
+  const f = findOrder_(orderNo), o = f.all[f.idx], st = String(o.status).trim(), stamp = fmt_(new Date());
+  if (what === 'cancel') {
+    if (st === ST.cancelled) return {};
+    f.sh.getRange(f.row, C('status')).setValue(ST.cancelled);
+    addNote_(f.sh, f.row, stamp + ' 取消订单 by ' + me.name + (st === ST.paid ? '（原为已付款，请处理退款）' : '') + (note ? '：' + note : ''));
+    return {};
+  }
+  if (what === 'extend') {
+    if (st !== ST.reserved && st !== ST.pending && st !== ST.expired) throw new Error('只有待付款或已过期的订单可以延长。');
+    if (st === ST.expired) {
+      const taken = new Set(seatStatus_().taken), lost = seatList_(o.seats).filter(s => taken.has(s));
+      if (lost.length) throw new Error('座位已被别人订走，不能恢复：' + lost.join(' '));
+      f.sh.getRange(f.row, C('status')).setValue(ST.reserved);
+    }
+    const until = new Date(Date.now() + CONFIG.HOLD_HOURS * 3600000);
+    f.sh.getRange(f.row, C('holdUntil')).setValue(until).setNumberFormat('yyyy-mm-dd hh:mm');
+    addNote_(f.sh, f.row, stamp + ' 延长保留至 ' + fmt_(until) + ' by ' + me.name);
+    return { holdUntil: fmt_(until) };
+  }
+  if (what === 'resend') {
+    if (st !== ST.paid) throw new Error('只有已付款的订单可以补发取票通知。');
+    f.sh.getRange(f.row, C('notifiedAt')).setValue('').setBackground(null);
+    addNote_(f.sh, f.row, stamp + ' 补发取票通知 by ' + me.name);
+    SpreadsheetApp.flush();
+    notifyPaid_();
+    const sent = String(f.sh.getRange(f.row, C('notifiedAt')).getValue());
+    return { notified: sent, emailed: /^\d{4}-/.test(sent) };
+  }
+  throw new Error('unknown');
+}
+
+function adminPost_(me, text) {
+  if (!text) throw new Error('留言不能为空。');
+  sheet_('board').appendRow([fmt_(new Date()), me.name, text]);
+  return {};
+}
+
 /* ---------------- emails ---------------- */
 
 function seatsHtml_(o, cat) { return '<ul>' + seatList_(o.seats).map(s => `<li><b>${esc_(cat[s] ? cat[s].label : s)}</b>${cat[s] ? ' — $' + cat[s].p : ''}</li>`).join('') + '</ul>'; }
@@ -348,6 +477,12 @@ function setup() {
     sh.getRange(1, 1, 1, HEAD[name].length).setValues([HEAD[name]]).setFontWeight('bold').setBackground('#f6e3e0');
     sh.setFrozenRows(1);
   });
+  const staff = ss.getSheetByName('staff');
+  if (staff.getLastRow() < 2) {
+    const pw = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    staff.appendRow(['admin', pw, '管理员', '是']);
+    console.log('票务管理首个账号 First staff login → 账号 user: admin  密码 password: ' + pw + '（可在 staff 表里修改 change it in the staff tab）');
+  }
   const ord = ss.getSheetByName('orders');
   ord.getRange(2, C('status'), ord.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInList([ST.reserved, ST.paid, ST.cancelled, ST.expired, ST.pending], true).build());

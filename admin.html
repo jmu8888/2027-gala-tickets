@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>2027《华府春晚》票务管理</title>
+<meta name="theme-color" content="#9b1b1f">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+/* Ticket office back room: same red and gold as the public page, laid out like a box-office ledger. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140d0e);--surf:light-dark(#faf6f4,#1e1517);--ink:light-dark(#1f1416,#f3eae8);--mut:light-dark(#6d5f60,#ab9d9c);--line:light-dark(#eadfdc,#3a2c2e);
+--red:#9b1b1f;--gold:#f2c867;--acc:light-dark(#9b1b1f,#ff7a6b);--ok:light-dark(#1f7a4f,#5cc48f);--warn:light-dark(#b25e00,#f0a24a);--bad:light-dark(#c62828,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{background:var(--red);color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.top h1{margin:0;font:900 clamp(22px,3.4vw,32px)/1.1 "Noto Serif SC",serif;color:var(--gold)}
+.top .who{font-size:14px;display:flex;gap:10px;align-items:center}
+.top .who button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;min-height:36px;padding:0 14px}
+main{max-width:1200px;margin:0 auto;padding:18px max(4vw,16px) calc(40px + env(safe-area-inset-bottom,0px))}
+.login{max-width:380px;margin:8vh auto;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:16px;padding:24px}
+.login h2{margin:0;font:700 22px "Noto Serif SC",serif}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surf);font-size:16px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:700;padding:0 16px;white-space:nowrap}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.ok{background:var(--ok);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+.err{color:var(--bad);font-size:14px;margin:0;min-height:1.2em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surf)}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{min-height:40px;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:0 14px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .n{font-size:12px;opacity:.75;margin-left:4px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar input{flex:1;min-width:200px}
+.cards{display:grid;gap:10px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px}
+.card.over{border-color:var(--warn);box-shadow:inset 4px 0 0 var(--warn)}
+.card h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 small{font-weight:400;color:var(--mut);font-size:13px}
+.meta{font-size:14px;color:var(--mut)}.meta a{color:inherit}
+.seats{font-size:14px;margin-top:4px}.seats span{display:inline-block;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin:2px 4px 2px 0;white-space:nowrap}
+.money{text-align:right;font-size:20px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.pill{font-size:12px;border-radius:999px;padding:1px 8px;font-weight:700;white-space:nowrap}
+.p-res{background:light-dark(#fdf0d9,#3d2f16);color:var(--warn)}.p-paid{background:light-dark(#dff2e7,#173726);color:var(--ok)}
+.p-exp,.p-can{background:var(--surf);color:var(--mut)}
+.note{font-size:13px;color:var(--mut);grid-column:1/-1;overflow-wrap:anywhere}
+.warn{color:var(--bad);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}td.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.board{display:grid;gap:10px;max-width:760px}
+.msg{border:1px solid var(--line);border-radius:12px;padding:10px 14px}.msg b{margin-right:8px}.msg small{color:var(--mut)}
+.msg p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.post{display:flex;gap:8px;align-items:flex-end;margin-bottom:6px}.post textarea{flex:1}
+.empty{color:var(--mut);padding:20px 0}
+.dlg{position:fixed;inset:0;background:rgba(20,8,10,.55);display:none;place-items:center;padding:16px;z-index:9}.dlg.on{display:grid}
+.dlg>div{background:var(--bg);border-radius:16px;max-width:480px;width:100%;padding:20px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.dlg h2{margin:0;font:700 20px "Noto Serif SC",serif}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;display:none;z-index:10;max-width:92vw}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.money{text-align:left}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<header class="top"><h1>2027《华府春晚》票务管理</h1><div class="who" id="who" hidden><span id="meName"></span><button id="out">退出 Log out</button></div></header>
+<main id="app">
+  <form class="login" id="login">
+    <h2>售票人员登录</h2>
+    <label>账号 User<input id="lu" autocomplete="username" required></label>
+    <label>密码 Password<input id="lp" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lErr"></p>
+    <button class="btn">登录 Log in</button>
+    <p class="meta" style="margin:0">账号由管理员在售票表格的 staff 表里添加。</p>
+  </form>
+</main>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div id="dlgBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+// ===== Same Apps Script Web app URL as index.html =====
+const API='https://script.google.com/macros/s/AKfycbyLTFp8obCf3cVyiKUAqiAunQ2TgiI5JFzS4OWcAz252-AsHpWnfFGdy3S9KZ9huh3y8w/exec';
+const METHODS=['现金 Cash','支票 Check','PayPal 转账 PayPal transfer','其它 Other'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:(+n)%1?2:0,maximumFractionDigits:2});
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+let token=ss.get('g27-admin'),data=null,tab=ss.get('g27-admin-tab')||'pending',q='',busy=false;
+async function call(action,body={}){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body})});
+  const j=await r.json();if(j.relogin){logout(j.error);throw new Error(j.error)}if(!j.ok)throw new Error(j.error||'出错了');return j}
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',4000)}
+function logout(msg){if(token)call('adminLogout').catch(()=>{});token=null;ss.set('g27-admin',null);data=null;$('#who').hidden=true;showLogin(msg||'')}
+function showLogin(msg){$('#app').innerHTML=`<form class="login" id="login"><h2>售票人员登录</h2>
+  <label>账号 User<input id="lu" autocomplete="username" required></label>
+  <label>密码 Password<input id="lp" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="lErr">${esc(msg)}</p><button class="btn">登录 Log in</button>
+  <p class="meta" style="margin:0">账号由管理员在售票表格的 staff 表里添加。</p></form>`;bindLogin()}
+function bindLogin(){$('#login').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='登录中…';
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'adminLogin',user:$('#lu').value,pass:$('#lp').value})}).then(r=>r.json());
+    if(!r.ok)throw new Error(r.error);token=r.token;ss.set('g27-admin',token);await load()}
+  catch(err){$('#lErr').textContent=err.message||'无法连接，请稍后再试。';b.disabled=false;b.textContent='登录 Log in'}}}
+async function load(quiet){try{data=await call('adminData');$('#who').hidden=false;$('#meName').textContent=data.me;render()}catch(e){if(!quiet&&token)toast(e.message)}}
+const pill=s=>`<span class="pill ${{'已预订':'p-res','待付款':'p-res','已付款':'p-paid','已过期':'p-exp','已取消':'p-can'}[s]||'p-exp'}">${esc(s)}</span>`;
+const match=o=>!q||[o.orderNo,o.name,o.email,o.phone,o.seats.join(' '),o.note].join(' ').toLowerCase().includes(q);
+function render(){
+  const O=data.orders,pend=O.filter(o=>o.status=='已预订'||o.status=='待付款'),paid=O.filter(o=>o.status=='已付款'),other=O.filter(o=>o.status=='已过期'||o.status=='已取消');
+  const sum=a=>a.reduce((x,o)=>x+o.total,0),seatsOf=a=>a.reduce((x,o)=>x+o.count,0);
+  const tabs=[['pending','待付款订单',pend.length],['issued','出票信息',paid.length],['other','已过期 / 已取消',other.length],['board','留言板',data.board.length]];
+  const list={pending:pend,issued:paid,other}[tab]||[];
+  const shown=list.filter(match).sort((a,b)=>tab=='pending'?String(a.holdUntil||'9').localeCompare(String(b.holdUntil||'9')):String(b.paidAt||b.createdAt).localeCompare(String(a.paidAt||a.createdAt)));
+  $('#app').innerHTML=`<div class="kpis">
+    <div class="kpi"><b>${seatsOf(paid)}</b><span>已出票座位 Seats issued</span></div>
+    <div class="kpi"><b>${money(sum(paid))}</b><span>已收款 Paid</span></div>
+    <div class="kpi"><b>${seatsOf(pend)}</b><span>待付款座位 Seats awaiting payment</span></div>
+    <div class="kpi"><b>${money(sum(pend))}</b><span>待收款 Awaiting</span></div>
+    <div class="kpi"><b>${data.seatsOnSale-data.taken}</b><span>剩余可选座位 Seats left</span></div></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,t,n])=>`<button role="tab" data-tab="${k}" aria-selected="${tab==k}">${t}<span class="n">${n}</span></button>`).join('')}</div>
+  ${tab=='board'?boardHtml():`<div class="bar"><input id="q" type="search" placeholder="搜索订单号、姓名、邮箱、电话、座位 Search" value="${esc(q)}"><button class="btn ghost" id="rf">刷新 Refresh</button><span class="meta">更新于 ${esc(data.now.slice(11,16))}</span></div>
+  ${tab=='issued'?issuedHtml(shown):`<div class="cards">${shown.map(card).join('')||'<p class="empty">没有订单。No orders here.</p>'}</div>`}`}`;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;ss.set('g27-admin-tab',tab);render()});
+  const qi=$('#q');if(qi){qi.oninput=()=>{q=qi.value.trim().toLowerCase();const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}}
+  const rf=$('#rf');if(rf)rf.onclick=()=>load();
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act,b.dataset.no));
+  const pf=$('#postForm');if(pf)pf.onsubmit=async e=>{e.preventDefault();const t=$('#pt').value.trim();if(!t)return;const b=pf.querySelector('button');b.disabled=true;
+    try{await call('adminPost',{text:t});await load()}catch(err){toast(err.message);b.disabled=false}};
+}
+function card(o){const pend=o.status=='已预订'||o.status=='待付款';
+  return`<div class="card ${pend&&o.overdue?'over':''}"><div><h3>${pill(o.status)} ${esc(o.name)} <small>${esc(o.orderNo)} · ${esc(o.createdAt.slice(0,16))}</small></h3>
+  <div class="meta">${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:''}${o.phone?` · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>`:''} · ${esc(o.payMethod||'未填付款方式')}</div>
+  <div class="seats">${o.seatLabels.map(s=>`<span>${esc(s)}</span>`).join('')}</div>
+  ${pend&&o.holdUntil?`<div class="meta ${o.overdue?'warn':''}">付款截止 Pay by ${esc(o.holdUntil.slice(5,16))}${o.overdue?'（已超时，将自动释放）':''}</div>`:''}</div>
+  <div class="money">${money(o.total)}<div class="meta" style="font-weight:400;font-size:13px">${o.count} 张${o.discount?' · 团体八折':''}</div></div>
+  <div class="acts">${pend?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">收款 → 出票</button><button class="btn ghost" data-act="extend" data-no="${esc(o.orderNo)}">延长 2 小时</button><button class="btn ghost" data-act="cancel" data-no="${esc(o.orderNo)}">取消订单</button>`
+   :o.status=='已过期'?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">已收到款 → 出票</button><button class="btn ghost" data-act="extend" data-no="${esc(o.orderNo)}">恢复并延长 2 小时</button>`:''}</div>
+  ${o.note?`<div class="note">${esc(o.note)}</div>`:''}</div>`}
+function issuedHtml(a){if(!a.length)return'<p class="empty">还没有出票的订单。No tickets issued yet.</p>';
+  return`<div class="scroll"><table class="stack"><thead><tr><th>订单号</th><th>订票人</th><th>座位</th><th>金额</th><th>付款</th><th>取票通知</th><th></th></tr></thead><tbody>${a.map(o=>{const sent=/^\d{4}-/.test(o.notifiedAt);
+  return`<tr><td>${esc(o.orderNo)}</td><td>${esc(o.name)}<br><span class="meta">${esc(o.email)}${o.phone?' · '+esc(o.phone):''}</span></td><td>${o.seats.map(esc).join(' ')}</td><td class="num">${money(o.total)}</td>
+  <td>${esc(o.payMethod)}<br><span class="meta">${esc(String(o.paidAt).slice(0,16))}</span></td>
+  <td class="${sent?'':'warn'}">${sent?'已发送 '+esc(o.notifiedAt.slice(5,16)):esc(o.notifiedAt||'未发送')}</td>
+  <td>${o.email?`<button class="btn ghost" data-act="resend" data-no="${esc(o.orderNo)}">补发邮件</button>`:''} <button class="btn ghost" data-act="cancel" data-no="${esc(o.orderNo)}">取消</button></td></tr>`}).join('')}</tbody></table></div>`}
+function boardHtml(){return`<div class="board"><form class="post" id="postForm"><textarea id="pt" maxlength="1000" placeholder="写留言给售票组同事… Message the ticket team"></textarea><button class="btn">发送</button></form>
+  ${data.board.map(m=>`<div class="msg"><b>${esc(m.by)}</b><small>${esc(String(m.at).slice(0,16))}</small><p>${esc(m.text)}</p></div>`).join('')||'<p class="empty">还没有留言。</p>'}</div>`}
+function dialog(html,onOk){$('#dlgBody').innerHTML=html;$('#dlg').classList.add('on');$('#dx').onclick=()=>$('#dlg').classList.remove('on');
+  $('#dok').onclick=async()=>{const b=$('#dok');b.disabled=true;$('#dErr').textContent='';try{await onOk();$('#dlg').classList.remove('on')}catch(e){$('#dErr').textContent=e.message;b.disabled=false}}}
+function act(what,no){const o=data.orders.find(x=>x.orderNo==no);if(!o)return;
+  const head=`<p style="margin:0"><b>${esc(o.name)}</b> · ${esc(o.orderNo)}<br>${o.seats.map(esc).join(' ')} · <b>${money(o.total)}</b></p>`;
+  if(what=='pay')dialog(`<h2>收款 → 出票</h2>${head}
+    <label>收款方式 Paid by<select id="dm">${METHODS.map(m=>`<option ${m==o.payMethod?'selected':''}>${esc(m)}</option>`).join('')}</select></label>
+    <label>备注（可选，例如支票号、PayPal 交易号）<input id="dn" maxlength="200"></label>
+    <p class="meta" style="margin:0">确认后座位标为售出，并自动给 ${esc(o.email||'（无邮箱）')} 发送取票通知（含座位号）。</p>
+    <p class="err" id="dErr"></p><div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn ok" id="dok">确认已收款 ${money(o.total)}</button></div>`,
+    async()=>{const r=await call('adminPay',{orderNo:no,payMethod:$('#dm').value,note:$('#dn').value});toast(r.emailed?'已出票，取票通知已发送。':'已标为已付款，但邮件未发出：'+(r.notified||'无邮箱'));await load()});
+  if(what=='cancel')dialog(`<h2>取消订单</h2>${head}<p class="meta" style="margin:0">取消后座位立即退回可选。${o.status=='已付款'?'<b class="warn">此订单已付款，请另行退款。</b>':''}</p>
+    <label>原因（可选）<input id="dn" maxlength="200"></label><p class="err" id="dErr"></p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">确认取消订单</button></div>`,
+    async()=>{await call('adminCancel',{orderNo:no,note:$('#dn').value});toast('订单已取消，座位已退回。');await load()});
+  if(what=='extend'){busy=true;call('adminExtend',{orderNo:no}).then(r=>{toast('已延长保留至 '+r.holdUntil.slice(5,16));return load()}).catch(e=>toast(e.message))}
+  if(what=='resend')dialog(`<h2>补发取票通知</h2>${head}<p class="meta" style="margin:0">再给 ${esc(o.email)} 发一封取票通知。</p><p class="err" id="dErr"></p>
+    <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">发送</button></div>`,
+    async()=>{const r=await call('adminResend',{orderNo:no});toast(r.emailed?'已补发。':'未发出：'+r.notified);await load()});
+}
+$('#out').onclick=()=>logout('已退出。');
+$('#dlg').addEventListener('click',e=>{if(e.target.id=='dlg')$('#dlg').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('#dlg').classList.remove('on')});
+bindLogin();
+if(token)load();
+setInterval(()=>{if(token&&!document.hidden&&!$('#dlg').classList.contains('on')&&!['pt','q','dn'].includes(document.activeElement?.id))load(true)},60000);
+}
+</script>
+</body>
+</html>
