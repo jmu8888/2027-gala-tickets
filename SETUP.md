@@ -2,12 +2,12 @@
 
 The ticket page is hosted for free on GitHub Pages. Every booking is written to a Google Sheet by a small Google Apps Script, and every visitor sees the same live seat status. **No payment is taken on the website.** How a sale works:
 
-1. The buyer picks seats, enters name and email, and chooses how they'll pay: 现金 cash, 支票 check, PayPal 转账 (transfer to **Ticket@cccaa.org**, with the order number in the note) or 其它 other. The order is saved as **已预订**, and its seats are held for **2 hours** (the 保留至 column). The buyer gets a booking email with the deadline and payment instructions.
-2. **Not paid within 2 hours:** the order turns **已过期**, its seats go back on sale, and the buyer gets an "expired" email. To give someone more time, select their row and use the Sheet menu **售票 Tickets → 选中订单延长保留 2 小时**, or edit 保留至 directly.
+1. The buyer picks seats, enters name and email, and chooses how they'll pay: 现金 cash, 支票 check, PayPal 转账 (transfer to **Ticket@cccaa.org**, with the order number in the note) or 其它 other. The order is saved as **已预订**, and its seats stay held until it is paid or cancelled (no automatic release: `HOLD_HOURS: 0` in Code.gs). The buyer gets a booking email with payment instructions.
+2. **Not paid:** nothing happens automatically. If the buyer no longer wants the seats, staff cancel the order. (Set `HOLD_HOURS` to a number of hours to turn automatic release back on; then unpaid orders turn 已过期 after that long.)
 3. **Paid:** after checking the money arrived (cash, check, or the PayPal activity of Ticket@cccaa.org), the ticket team changes 状态 to **已付款**. The seats show as sold on the website and can't be picked. Within seconds the buyer gets a **pickup notice (取票通知)** email listing their seat numbers. The 取票通知 column records when it was sent.
 4. **已取消** puts the seats back on sale.
 
-If money arrives after a booking expired, select the row and use 延长保留 first. That restores it if the seats are still free, or tells you they've been taken. Then mark it 已付款. If you mark it 已付款 directly and the seats were taken in the meantime, no email goes out: the 取票通知 cell turns red with "座位冲突", and the team refunds or reseats the buyer.
+For an old order that expired before auto-release was turned off, use 恢复订座 on the staff page first. That restores it if the seats are still free, or tells you they've been taken. Then mark it 已付款. If you mark it 已付款 directly and the seats were taken in the meantime, no email goes out: the 取票通知 cell turns red with "座位冲突", and the team refunds or reseats the buyer.
 
 Files:
 - `index.html`: the ticket page (seat map, seat picking, booking form, e-tickets)
@@ -59,13 +59,12 @@ The old PayPal Script Properties (`PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`) are no lo
 **https://jmu8888.github.io/2027-gala-tickets/admin.html**, for ticket staff only.
 
 - **Login:** staff accounts live in the `staff` tab of the private Google Sheet (账号, 密码, 姓名, 启用). The passwords are never in the web page or on GitHub, and every action is checked by the Apps Script backend. After 8 wrong passwords, that account is locked for 15 minutes. A login lasts 6 hours. Running `setup` once creates the first account, `admin`, and prints its password in the log. Change it in the `staff` tab, and add a row for each salesperson. To switch an account off, set 启用 to 否.
-- **待付款订单 (awaiting payment):** each booking shows the buyer, email, phone, seats, amount and pay-by time. Overdue ones are marked in orange. The buttons are:
+- **待付款订单 (awaiting payment):** each booking shows the buyer, email, phone, seats and amount. The buttons are:
   - **收款 → 出票:** choose how they paid and optionally add a note, such as a check number or PayPal transaction. The order becomes 已付款, the seats show as sold, and the pickup email with seat numbers goes out.
-  - **延长 2 小时:** gives the buyer more time.
   - **取消订单:** the seats go straight back on sale.
 - **出票信息 (tickets issued):** every paid order, with seats, amount, payment method and time, and whether the pickup email was sent. **补发邮件** sends it again.
-- **已过期 / 已取消:** expired and cancelled orders. An expired order can still be taken: use 已收到款 → 出票, or restore it with 恢复并延长. Both only work if the seats are still free.
-- **选座售票 (sell seats):** a seat map. Staff select seats, then 售出 → 出票 (paid now or a $0 comp: a 已付款 order and the pickup email), 订座待付款 (a 2-hour booking with the booking email), 设为预留 (reserved; the public sees them as sold) or 释放. Reserved seats live in the `blocked` tab. The public page (index.html) only shows show info and seats left; bookings need a staff login. OnlineTicket.html now just redirects here.
+- **已过期 / 已取消:** expired and cancelled orders. An expired order can still be taken: use 已收到款 → 出票, or restore it with 恢复订座. Both only work if the seats are still free.
+- **选座售票 (sell seats):** a seat map. Staff select seats, then 售出 → 出票 (paid now or a $0 comp: a 已付款 order and the pickup email), 订座待付款 (a booking held until paid or cancelled, with the booking email), 设为预留 (reserved; the public sees them as sold) or 释放. Reserved seats live in the `blocked` tab. The public page (index.html) only shows show info and seats left; bookings need a staff login. OnlineTicket.html now just redirects here.
 - **留言板 (message board):** notes between ticket staff, stored in the `board` tab.
 
 Every staff action is stamped with the person's name in the order's 备注 column.
@@ -91,5 +90,5 @@ The script takes a lock and processes one booking at a time. Just before saving,
 ## Limits
 
 - Free Google accounts can send about 100 emails a day through Apps Script. If one day's sales go over that, bookings still save but some emails won't go out.
-- Anyone with the link can reserve seats, but unpaid bookings free themselves after 2 hours. Check every payment before marking 已付款, because that is what sends the pickup email.
+- Only logged-in staff can book seats. Unpaid bookings keep their seats until staff cancel them, so check the 待付款订单 list now and then. Check every payment before marking 已付款, because that is what sends the pickup email.
 - The seat layout comes from my reading of the Seating Plan v1.1 image: 1,162 seats on sale. That is 640 Orchestra seats (A–R, leaving out the 37 seats of guest row E) plus 4 wheelchair spaces in row G plus 518 Upper (AA–JJ). If GMU's final map differs, edit the `ORCH` and `UP` lists in **both** `index.html` and `Code.gs`.

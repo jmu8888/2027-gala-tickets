@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text
       <tr><th>栏目</th><th>内容</th></tr>
       <tr><td><b>待付款订单</b></td><td>观众已选座、还没付款的订单，按付款截止时间排序。超时的订单用橙色标出。</td></tr>
       <tr><td><b>出票信息</b></td><td>所有已付款的订单：座位、金额、付款方式、时间，以及取票通知邮件是否已发送。</td></tr>
-      <tr><td><b>已过期 / 已取消</b></td><td>超过 2 小时未付款而自动释放的订单，以及已取消的订单。</td></tr>
+      <tr><td><b>已过期 / 已取消</b></td><td>已取消的订单（以及以前自动过期的旧订单，可点“恢复订座”）。</td></tr>
       <tr><td><b>选座售票</b></td><td>座位图：为观众选座，<b>售出 → 出票</b>、<b>订座待付款</b>，以及设为预留、释放预留座位。</td></tr>
       <tr><td><b>留言板</b></td><td>售票人员之间互相留言。</td></tr>
     </table>
@@ -144,7 +144,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text
     <p>选好座位后，按情况点下面的按钮：</p>
     <ol>
       <li><b>售出 → 出票</b>（已经收到钱，或是赠票）：填观众姓名、邮箱、电话，选收款方式；赠票就勾选 <span class="ui">赠票</span>（$0）。确认后生成一张“已付款”订单，座位马上售出，出现在 <span class="ui">出票信息</span> 里；填了邮箱就自动发送取票通知（含座位号）。<b>请先收好款再点。</b></li>
-      <li><b>订座待付款</b>（观众打电话订票，稍后付款）：填观众姓名、<b>观众本人的邮箱</b>（必填）、电话和打算怎样付款。座位保留 2 小时，观众会收到订座确认邮件，上面有订单号和付款方式。订单出现在 <span class="ui">待付款订单</span> 里，收到款后点 <span class="ui">收款 → 出票</span>（见第 3 步）。</li>
+      <li><b>订座待付款</b>（观众打电话订票，稍后付款）：填观众姓名、<b>观众本人的邮箱</b>（必填）、电话和打算怎样付款。座位一直保留到收款或取消订单，观众会收到订座确认邮件，上面有订单号和付款方式。订单出现在 <span class="ui">待付款订单</span> 里，收到款后点 <span class="ui">收款 → 出票</span>（见第 3 步）。</li>
     </ol>
   </section>
 
@@ -162,7 +162,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text
 
   <section class="panel">
     <h2 style="font-size:17px">English summary</h2>
-    <p class="en">Open <b>jmu8888.github.io/2027-gala-tickets/admin.html</b> and log in with your own staff account (from the admin; never share it). <b>Awaiting payment:</b> confirm the money has arrived (PayPal activity of Ticket@cccaa.org, matched by order number and amount, or cash or check in hand), then tap <b>收款 → 出票</b>. The seats are marked sold and the buyer is emailed a pickup notice with seat numbers. <b>延长 2 小时</b> gives more time to pay. Unpaid bookings expire after 2 hours and their seats are released. <b>取消订单</b> returns the seats at once. Refunds are handled separately. <b>出票信息</b> lists every paid order. Use <b>补发邮件</b> to resend the pickup email. <b>选座售票</b> shows the seat map for phone and walk-up sales: select seats, then <b>售出 → 出票</b> (money in hand, or tick 赠票 for a $0 comp: a paid order is created and the pickup email is sent) or <b>订座待付款</b> (2-hour hold; the buyer gets a booking email, then you mark it paid under 待付款订单). <b>设为预留</b> holds seats (shown as sold to the public); purple reserved seats can be released or sold. The <b>留言板</b> is for staff notes. Every action is logged with your name.</p>
+    <p class="en">Open <b>jmu8888.github.io/2027-gala-tickets/admin.html</b> and log in with your own staff account (from the admin; never share it). <b>Awaiting payment:</b> confirm the money has arrived (PayPal activity of Ticket@cccaa.org, matched by order number and amount, or cash or check in hand), then tap <b>收款 → 出票</b>. The seats are marked sold and the buyer is emailed a pickup notice with seat numbers. Unpaid bookings keep their seats until you cancel them. <b>取消订单</b> returns the seats at once. Refunds are handled separately. <b>出票信息</b> lists every paid order. Use <b>补发邮件</b> to resend the pickup email. <b>选座售票</b> shows the seat map for phone and walk-up sales: select seats, then <b>售出 → 出票</b> (money in hand, or tick 赠票 for a $0 comp: a paid order is created and the pickup email is sent) or <b>订座待付款</b> (seats held until paid or cancelled; the buyer gets a booking email, then you mark it paid under 待付款订单). <b>设为预留</b> holds seats (shown as sold to the public); purple reserved seats can be released or sold. The <b>留言板</b> is for staff notes. Every action is logged with your name.</p>
   </section>
 
   <footer>2027《华府春晚》售票组 · 咨询电话 余本智 202-271-2310</footer>

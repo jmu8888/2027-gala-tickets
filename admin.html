@@ -171,8 +171,8 @@ function card(o){const pend=o.status=='已预订'||o.status=='待付款';
   <div class="seats">${o.seatLabels.map(s=>`<span>${esc(s)}</span>`).join('')}</div>
   ${pend&&o.holdUntil?`<div class="meta ${o.overdue?'warn':''}">付款截止 Pay by ${esc(o.holdUntil.slice(5,16))}${o.overdue?'（已超时，将自动释放）':''}</div>`:''}</div>
   <div class="money">${money(o.total)}<div class="meta" style="font-weight:400;font-size:13px">${o.count} 张${o.discount?' · 团体八折':''}</div></div>
-  <div class="acts">${pend?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">收款 → 出票</button><button class="btn ghost" data-act="extend" data-no="${esc(o.orderNo)}">延长 2 小时</button><button class="btn ghost" data-act="cancel" data-no="${esc(o.orderNo)}">取消订单</button>`
-   :o.status=='已过期'?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">已收到款 → 出票</button><button class="btn ghost" data-act="extend" data-no="${esc(o.orderNo)}">恢复并延长 2 小时</button>`:''}</div>
+  <div class="acts">${pend?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">收款 → 出票</button><button class="btn ghost" data-act="cancel" data-no="${esc(o.orderNo)}">取消订单</button>`
+   :o.status=='已过期'?`<button class="btn ok" data-act="pay" data-no="${esc(o.orderNo)}">已收到款 → 出票</button><button class="btn ghost" data-act="extend" data-no="${esc(o.orderNo)}">恢复订座</button>`:''}</div>
   ${o.note?`<div class="note">${esc(o.note)}</div>`:''}</div>`}
 function issuedHtml(a){if(!a.length)return'<p class="empty">还没有出票的订单。No tickets issued yet.</p>';
   return`<div class="scroll"><table class="stack"><thead><tr><th>订单号</th><th>订票人</th><th>座位</th><th>金额</th><th>付款</th><th>取票通知</th><th></th></tr></thead><tbody>${a.map(o=>{const sent=/^\d{4}-/.test(o.notifiedAt);
@@ -201,7 +201,7 @@ function mapSvg(){let h=`<path d="M310 784 Q450 756 590 784 L578 812 Q450 788 32
 function seatsHtml(){if(!seatData)return'<p class="empty">正在读取座位… Loading seats…</p>';prepSeats();
   const groups={};for(const b of seatData.reserved)(groups[b.reason||'预留']=groups[b.reason||'预留']||[]).push(b);
   const k=pickKind(),sel=[...pick].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  return`<p class="meta" style="margin:0 0 6px">点座位选中，再点一次取消。选好后可以：<b>售出 → 出票</b>（当场收款或赠票，马上发取票通知）、<b>订座待付款</b>（保留 2 小时，等观众付款）、<b>设为预留</b>。选紫色的预留座位可以售出或释放。</p>
+  return`<p class="meta" style="margin:0 0 6px">点座位选中，再点一次取消。选好后可以：<b>售出 → 出票</b>（当场收款或赠票，马上发取票通知）、<b>订座待付款</b>（座位保留，等观众付款）、<b>设为预留</b>。选紫色的预留座位可以售出或释放。</p>
   <div class="bar"><input id="seatIn" placeholder="也可以输入座位，如 F-10 F-11 或 F-10~F-15" autocomplete="off"><button class="btn ghost" id="seatAdd">加入选择</button><button class="btn ghost" id="rf">刷新 Refresh</button></div>
   <div class="legend"><span><i style="background:var(--p100)"></i>$100</span><span><i style="background:var(--p50)"></i>$50</span><span><i style="background:var(--p30)"></i>$30</span><span><i style="background:var(--p25)"></i>$25</span>
    <span><i style="background:var(--rsv)"></i>预留 Reserved</span><span><i style="background:var(--sel)"></i>已选 Selected</span><span><i style="background:var(--sold)"></i>已售 Sold</span><span><i style="background:var(--held)"></i>已订待付款</span></div>
@@ -259,11 +259,11 @@ function bindSeats(){if(!seatData)return;
     <label>电话（可选）<input id="sp" maxlength="40"></label>
     <label>打算怎样付款<select id="dm">${METHODS.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
     <label>备注（可选）<input id="dn" maxlength="200"></label>
-    <p class="meta" style="margin:0">应付 ${money(selTotal())}。座位保留 2 小时，观众会收到订座确认邮件（含订单号和付款方式）。收到款后在“待付款订单”里点“收款 → 出票”。</p><p class="err" id="dErr"></p>
+    <p class="meta" style="margin:0">应付 ${money(selTotal())}。座位一直保留到收款或取消，观众会收到订座确认邮件（含订单号和付款方式）。收到款后在“待付款订单”里点“收款 → 出票”。</p><p class="err" id="dErr"></p>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">确认订座</button></div>`,
     async()=>{const name=$('#sn').value.trim(),email=$('#se').value.trim();if(!name||!email)throw new Error('请填写观众姓名和邮箱。');
       const r=await call('adminBook',{seats:list(),name,email,phone:$('#sp').value,payMethod:$('#dm').value,note:$('#dn').value});
-      await done('已订座，订单号 '+r.order.orderNo+'，请在 '+String(r.order.holdUntil||'').slice(-5)+' 前收款。')})}
+      await done('已订座，订单号 '+r.order.orderNo+'，收到款后在“待付款订单”里出票。')})}
 function boardHtml(){return`<div class="board"><form class="post" id="postForm"><textarea id="pt" maxlength="1000" placeholder="写留言给售票组同事… Message the ticket team"></textarea><button class="btn">发送</button></form>
   ${data.board.map(m=>`<div class="msg"><b>${esc(m.by)}</b><small>${esc(String(m.at).slice(0,16))}</small><p>${esc(m.text)}</p></div>`).join('')||'<p class="empty">还没有留言。</p>'}</div>`}
 function dialog(html,onOk){$('#dlgBody').innerHTML=html;$('#dlg').classList.add('on');$('#dx').onclick=()=>$('#dlg').classList.remove('on');
@@ -280,7 +280,7 @@ function act(what,no){const o=data.orders.find(x=>x.orderNo==no);if(!o)return;
     <label>原因（可选）<input id="dn" maxlength="200"></label><p class="err" id="dErr"></p>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">确认取消订单</button></div>`,
     async()=>{await call('adminCancel',{orderNo:no,note:$('#dn').value});toast('订单已取消，座位已退回。');await load()});
-  if(what=='extend'){busy=true;call('adminExtend',{orderNo:no}).then(r=>{toast('已延长保留至 '+r.holdUntil.slice(5,16));return load()}).catch(e=>toast(e.message))}
+  if(what=='extend'){busy=true;call('adminExtend',{orderNo:no}).then(r=>{toast(r.holdUntil?'已延长保留至 '+r.holdUntil.slice(5,16):'已恢复订座。');return load()}).catch(e=>toast(e.message))}
   if(what=='resend')dialog(`<h2>补发取票通知</h2>${head}<p class="meta" style="margin:0">再给 ${esc(o.email)} 发一封取票通知。</p><p class="err" id="dErr"></p>
     <div style="display:flex;gap:8px"><button class="btn ghost" id="dx">返回</button><button class="btn" id="dok">发送</button></div>`,
     async()=>{const r=await call('adminResend',{orderNo:no});toast(r.emailed?'已补发。':'未发出：'+r.notified);await load()});

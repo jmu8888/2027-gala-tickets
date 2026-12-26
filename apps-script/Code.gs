@@ -4,11 +4,10 @@
  * 网页放在 GitHub Pages；座位状态和售票记录存在这个脚本绑定的 Google 表格里。
  * 网页上不做在线支付。流程：
  *   1. 买家在网页选座、填信息、选付款方式（现金 / 支票 / PayPal 转账 / 其它），提交后订单为「已预订」，
- *      座位保留 2 小时（「保留至」一列），买家收到订座确认邮件（含付款截止时间、付款方式、订单号）。
+ *      座位一直保留到售票组收款或取消订单（不自动释放），买家收到订座确认邮件（含付款方式、订单号）。
  *   2. 现金 / 支票 / PayPal 转账（到 Ticket@cccaa.org，备注订单号）/ 其它：售票组核对收款后，把「状态」改为「已付款」：座位售出，系统自动发「取票通知」邮件（含座位号）。
- *   3. 2 小时内未付款：订单自动改为「已过期」，座位放回可售，买家收到过期通知。
- *      售票组如需多给时间，可改「保留至」，或用表格菜单「售票」→「选中订单延长保留」。
- *      过期后才收到付款：选中该行用菜单「延长保留」恢复（座位已被别人订走会提示），再改为「已付款」；
+ *   3. 未付款的订座不会自动释放（HOLD_HOURS = 0）。观众不要了，由售票组「取消订单」，座位放回可售。
+ *      以前自动过期的订单：可在管理网页「恢复订座」（座位已被别人订走会提示），再收款出票；
  *      直接改「已付款」时如座位已被别人订走，取票通知不会发出并标红，由售票组退款或换座。
  *   4. 改为「已取消」：座位放回可售。
  *
@@ -26,7 +25,7 @@ const CONFIG = {
   EVENT_LINE: '2027年2月7日（周日）18:30 开演 Show 6:30 PM · GMU Center for the Arts Concert Hall · 4373 Mason Pond Dr, Fairfax, VA',
   MAX_SEATS: 20,
   GROUP_MIN: 10, GROUP_DISCOUNT: 0.20,  // 10+ seats: 20% off
-  HOLD_HOURS: 2,                        // unpaid bookings release their seats after this long
+  HOLD_HOURS: 0,                        // 0 = unpaid bookings keep their seats until staff cancel them; a number = auto-release after that many hours
   PAYPAL_ACCOUNT: 'Ticket@cccaa.org',
   CONTACT: '余本智 202-271-2310',
   PICKUP: '演出当天（2027年2月7日）下午 4:30 开始取票，地点在剧场前厅。请凭此邮件或订单号取票。Ticket pickup opens at 4:30 PM on show day (Feb 7, 2027) in the theater lobby. Bring this email or your order number.',
@@ -119,7 +118,7 @@ function holds_(o, now) {
   if (s === ST.paid) return true;
   if (s === ST.reserved || s === ST.pending) {
     const until = holdMs_(o);
-    return !until || until > (now || Date.now()); // rows without a hold time (older or hand-typed) keep their seats
+    return !CONFIG.HOLD_HOURS || !until || until > (now || Date.now()); // no auto-release, or rows without a hold time, keep their seats
   }
   return false; // 已取消, 已过期
 }
@@ -162,7 +161,7 @@ function order_(req, me) {
     payMethod: method, seats: seats.join(' '), count: seats.length,
     subtotal: sub, discount: disc, total: Math.round((sub - disc) * 100) / 100, note: (me ? fmt_(new Date()) + ' 售票组订座 by ' + me.name + (req.note ? '：' : '') : '') + clean_(req.note, 300), source: me ? 'staff' : 'web',
     paypalTxn: '', paidAt: '', createdMs: now.getTime(),
-    holdUntil: new Date(now.getTime() + CONFIG.HOLD_HOURS * 3600000), notifiedAt: '',
+    holdUntil: CONFIG.HOLD_HOURS ? new Date(now.getTime() + CONFIG.HOLD_HOURS * 3600000) : '', notifiedAt: '',
   };
   const sh = sheet_('orders');
   sh.appendRow(COLS.orders.map(k => o[k]));
@@ -192,11 +191,11 @@ function onSheetEdit(e) {
 }
 
 function onSheetOpen() {
-  SpreadsheetApp.getUi().createMenu('售票 Tickets')
-    .addItem('立即发送取票通知（已付款）Send pickup emails now', 'menuNotify')
-    .addItem('选中订单延长保留 ' + CONFIG.HOLD_HOURS + ' 小时 Extend hold for selected rows', 'menuExtend')
-    .addItem('立即释放超时订座 Release expired bookings now', 'menuExpire')
-    .addToUi();
+  const m = SpreadsheetApp.getUi().createMenu('售票 Tickets')
+    .addItem('立即发送取票通知（已付款）Send pickup emails now', 'menuNotify');
+  if (CONFIG.HOLD_HOURS) m.addItem('选中订单延长保留 ' + CONFIG.HOLD_HOURS + ' 小时 Extend hold for selected rows', 'menuExtend')
+    .addItem('立即释放超时订座 Release expired bookings now', 'menuExpire');
+  m.addToUi();
 }
 function menuNotify() { const n = withLock_(notifyPaid_); SpreadsheetApp.getActive().toast('已发送 ' + n + ' 封取票通知 Sent ' + n + ' pickup email(s)'); }
 function menuExpire() { const n = withLock_(expire_); SpreadsheetApp.getActive().toast('已释放 ' + n + ' 个超时订单 Released ' + n + ' booking(s)'); }
@@ -227,6 +226,7 @@ function withLock_(fn) { const lock = LockService.getScriptLock(); lock.waitLock
 
 /** 已预订 rows past their hold time become 已过期; their seats go back on sale. Returns how many. */
 function expire_() {
+  if (!CONFIG.HOLD_HOURS) return 0; // auto-release is off
   const sh = sheet_('orders'), v = sh.getDataRange().getValues(), now = Date.now(), cat = catalog_();
   let n = 0;
   for (let i = 1; i < v.length; i++) {
@@ -321,7 +321,7 @@ function adminData_(me) {
     orderNo: o.orderNo, status: String(o.status).trim(), createdAt: String(o.createdAt), name: o.name, email: o.email, phone: String(o.phone),
     payMethod: o.payMethod, seats: seatList_(o.seats), seatLabels: seatList_(o.seats).map(s => cat[s] ? cat[s].label : s),
     count: +o.count || seatList_(o.seats).length, subtotal: +o.subtotal || 0, discount: +o.discount || 0, total: +o.total || 0,
-    note: String(o.note), paidAt: String(o.paidAt), holdUntil: holdMs_(o) ? fmt_(new Date(holdMs_(o))) : '', overdue: !!holdMs_(o) && holdMs_(o) < now,
+    note: String(o.note), paidAt: String(o.paidAt), holdUntil: CONFIG.HOLD_HOURS && holdMs_(o) ? fmt_(new Date(holdMs_(o))) : '', overdue: !!CONFIG.HOLD_HOURS && !!holdMs_(o) && holdMs_(o) < now,
     notifiedAt: String(o.notifiedAt), source: String(o.source),
   }));
   const board = rows_('board').slice(-200).reverse().map(m => ({ at: String(m.at), by: m.by, text: m.text }));
@@ -371,6 +371,11 @@ function adminSet_(me, orderNo, what, note) {
       const taken = new Set(seatStatus_().taken), lost = seatList_(o.seats).filter(s => taken.has(s));
       if (lost.length) throw new Error('座位已被别人订走，不能恢复：' + lost.join(' '));
       f.sh.getRange(f.row, C('status')).setValue(ST.reserved);
+    }
+    if (!CONFIG.HOLD_HOURS) {
+      f.sh.getRange(f.row, C('holdUntil')).setValue('');
+      addNote_(f.sh, f.row, stamp + ' 恢复订座（不限时）by ' + me.name);
+      return { holdUntil: '' };
     }
     const until = new Date(Date.now() + CONFIG.HOLD_HOURS * 3600000);
     f.sh.getRange(f.row, C('holdUntil')).setValue(until).setNumberFormat('yyyy-mm-dd hh:mm');
@@ -481,9 +486,10 @@ function send_(o, subject, body) {
 <p style="color:#666;font-size:13px">如有疑问请联系 Questions: ${esc_(CONFIG.CONTACT)}</p></div>` });
 }
 function mailBooked_(o, cat) {
-  send_(o, `【2027华府春晚】订座确认，请于 ${fmtShort_(o.holdUntil)} 前付款 Seats reserved ${o.orderNo}`,
+  const due = o.holdUntil ? fmtShort_(o.holdUntil) : '';
+  send_(o, `【2027华府春晚】订座确认，${due ? '请于 ' + due + ' 前付款' : '请尽快付款'} Seats reserved ${o.orderNo}`,
     `<p>您的座位已保留，尚未付款。Your seats are reserved; payment is due.</p>${seatsHtml_(o, cat)}${totalHtml_(o)}
-<p style="color:#9b1b1f"><b>请在 ${fmtShort_(o.holdUntil)}（美东时间）前付款，逾期座位将自动释放。Please pay by ${fmtShort_(o.holdUntil)} (Eastern time); after that the seats are released.</b></p>
+<p style="color:#9b1b1f"><b>${due ? `请在 ${due}（美东时间）前付款，逾期座位将自动释放。Please pay by ${due} (Eastern time); after that the seats are released.` : '请尽快付款。售票组确认收款后，会发送取票通知。Please pay soon; we email your pickup notice once payment is confirmed.'}</b></p>
 <p>付款方式 Pay by: ${esc_(o.payMethod)}</p>${howToPay_(o)}`);
 }
 function mailExpired_(o, cat) {
@@ -502,7 +508,7 @@ ${seatsHtml_(o, cat)}${totalHtml_(o)}<p><b>${esc_(CONFIG.PICKUP)}</b></p>`);
 
 function public_(o) {
   return { orderNo: o.orderNo, status: String(o.status).trim(), name: o.name, payMethod: o.payMethod, seats: seatList_(o.seats),
-    subtotal: +o.subtotal, discount: +o.discount, total: +o.total, holdUntil: holdMs_(o) ? fmtShort_(new Date(holdMs_(o))) : '', holdHours: CONFIG.HOLD_HOURS };
+    subtotal: +o.subtotal, discount: +o.discount, total: +o.total, holdUntil: CONFIG.HOLD_HOURS && holdMs_(o) ? fmtShort_(new Date(holdMs_(o))) : '', holdHours: CONFIG.HOLD_HOURS };
 }
 function seatList_(s) { return String(s || '').toUpperCase().split(/[\s,，;；]+/).map(x => x.trim()).filter(Boolean); }
 function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); }
